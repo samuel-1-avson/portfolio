@@ -1,4 +1,4 @@
-import type { Project, ProjectCategory, ProjectStatus } from "./types.ts";
+import type { Project } from "./types.ts";
 
 // Every claim below is backed by the project's repository (README, docs, source
 // tree or commit history) as of 29 December 2026. See
@@ -7,30 +7,6 @@ import type { Project, ProjectCategory, ProjectStatus } from "./types.ts";
 // project IDs, hostnames of internal environments, IPs or runbook details here.
 
 const GH = "https://github.com/samuel-1-avson";
-
-export const categoryLabels: Record<ProjectCategory, string> = {
-  ai: "AI & ML",
-  blockchain: "Blockchain",
-  fintech: "Fintech",
-  backend: "Backend",
-  security: "Security",
-  networking: "Networking",
-  embedded: "Embedded & IoT",
-  devtools: "Developer tools",
-  web: "Web",
-  data: "Data",
-};
-
-export const statusLabels: Record<ProjectStatus, string> = {
-  live: "Live",
-  released: "Released",
-  testnet: "Testnet",
-  alpha: "Public alpha",
-  "in-development": "In development",
-  mvp: "MVP",
-  prototype: "Prototype",
-  archived: "Archived",
-};
 
 export const projects: Project[] = [
   {

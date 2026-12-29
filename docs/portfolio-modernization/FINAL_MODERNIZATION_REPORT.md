@@ -10,8 +10,13 @@ Date: 29 December 2026 · Branch: `feat/3d-field-simulations` · **Not merged or
 
 - **Facts re-checked against the repositories.** BitMomo, ProxyHubb, CipherVault, CREG and the cold-store system were updated, Algo Pal was added with a case study (22 projects, 6 case studies), and the dead source link for Smart Proxy System was removed. Details: [GITHUB_PROJECT_INVENTORY.md](GITHUB_PROJECT_INVENTORY.md#december-2026-update).
 - **ProxyHubb is described as offline.** Its site and docs returned HTTP 522 on 29 December, so the live links are gone from the site, résumé and assistant.
-- **3D field studies, project models and simulations** were reviewed and kept. One shader warning was fixed.
-- **Faster first screen.** The three hero stills were re-encoded at 45–58% of their previous size with no visible difference, the first one loads at high priority, and the monospace font is no longer preloaded.
+- **3D artwork redrawn.** The hero is now a knot, a ringed sphere and a terrain drawn in halftone dots. The five project models have solid faces, ink edges and shade, take themselves apart when you switch project, and open each case study. The footer has its own live landscape. Stills for both themes come from the scenes themselves (`scripts/capture-art.mjs`).
+- **Page transitions.** Pages change with a view transition, and a project's model and title travel from the card into its case study and back.
+- **New footer.** “Let’s talk.”, the email address, availability and three links.
+- **Less text.** Long passages moved behind rows that open in place, and nothing was removed from the assistant's knowledge. Words shown by default: home 461 → 128, Work 885 → 232, About 1,224 → 364, BitMomo case study 1,131 → 697.
+- **Text never fades on scroll.** The first version faded rows in, which left text at the bottom edge of the screen too faint to read. Rows now move without fading.
+- **Lighter Work page.** Its script went from 51 KB to 5 KB (uncompressed), because the project index now receives only the fields it shows and searches.
+- **Monospace font** is no longer preloaded.
 - **Assistant.** Trading and backtesting questions lead with Algo Pal; project names are no longer repeated in answers.
 - **Résumé.** HTML and PDF regenerated (2 A4 pages, real text).
 - **Dependencies.** Lockfile-only patch updates to `ws`, `protobufjs`, `cross-spawn` and `semver` for new advisories.
@@ -26,21 +31,21 @@ Date: 29 December 2026 · Branch: `feat/3d-field-simulations` · **Not merged or
 | `npm audit` (incl. dev) | 7 moderate, lint toolchain only |
 | Routes | 200 for the 17 pages and files checked; 404 for an unknown path |
 | External links | All project and profile links return 200, except npm (403) and LinkedIn (999), which refuse automated requests |
-| Browser | Desktop, dark theme and 375px without horizontal scroll; 3D starts on interaction; reduced motion and the pause button keep the stills |
+| Browser | Headless Edge on the production build: desktop, dark theme and 390px without horizontal scroll; transitions, assistant panel, menu, search and filters; stills with reduced motion, with WebGL off and without JavaScript; the pause button freezes the artwork. Not tested on a physical phone, in Safari or in Firefox |
 | Assistant | Local only, without a model key. The new wording has not been tested with the live Gemini model |
 
-Lighthouse on the local production build. Mobile is the median of three runs, desktop a single run. Accessibility, best practices and SEO are **100 on every page** in both.
+Lighthouse on the local production build. Mobile is the median of three runs, desktop a single run. Accessibility, best practices and SEO are **100 on every page** in both. "Before" is the same measurement on the previous design, earlier the same day.
 
-| Page | Mobile performance | LCP | CLS | TBT | Desktop performance |
+| Page | Mobile performance (before) | LCP | CLS | TBT | Desktop performance |
 | --- | :-: | :-: | :-: | :-: | :-: |
-| `/` | 89 | 3.4 s | 0.003 | 129 ms | 100 |
-| `/work` | **85** | 3.3 s | 0.015 | 283 ms | 100 |
-| `/work/bitmomo` | 88 | 3.1 s | 0.046 | 234 ms | 100 |
-| `/work/algo-pal` | 89 | 3.1 s | 0.000 | 221 ms | 100 |
-| `/about` | 90 | 3.0 s | 0.009 | 198 ms | 100 |
-| `/resume` | 90 | 3.0 s | 0.041 | 216 ms | 100 |
+| `/` | 93 (89) | 3.0 s | 0.001 | 125 ms | 100 |
+| `/work` | 94 (85) | 2.9 s | 0.000 | 138 ms | 100 |
+| `/work/bitmomo` | 91 (88) | 2.9 s | 0.000 | 212 ms | 100 |
+| `/work/algo-pal` | 95 (89) | 2.4 s | 0.000 | 203 ms | 100 |
+| `/about` | 95 (90) | 2.5 s | 0.000 | 176 ms | 100 |
+| `/resume` | 91 (90) | 2.8 s | 0.042 | 202 ms | 100 |
 
-**Four of the six pages miss the 90+ mobile target**, by one to five points. The machine was also running other work, and repeat runs moved by up to three points. Production was not measured.
+All six pages meet the 90+ mobile target. Single runs vary by several points on this machine. Production was not measured.
 
 Next.js builds on Windows do not emit font preload tags, but Vercel builds do. Adding the tags through a local proxy, the home page scored 87 and 86 with both fonts preloaded and 90 and 90 with Geist Sans only, so only Geist Sans is preloaded now.
 

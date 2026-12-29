@@ -1,829 +1,559 @@
-// The 3D "ink field": ~22,000 points rendered as crisp monochrome halftone dots
-// that morph smoothly on the GPU between three architectural 3D forms:
-// 01 Topology (undulating contour terrain), 02 Torus (parametric twisted ribbon),
-// and 03 Quorum (geodesic consensus sphere with astrolabe rings).
-// Paired with whisper-thin architectural wireframes. Imported lazily on client.
+// The hero sculpture: one lattice of dots that becomes a knot, an orbit or a
+// terrain. The dots are a halftone screen laid on the surface. Their size is the
+// shading, the cursor is the light, and an invisible solid hides whatever is
+// behind it, so a flat black-and-white picture reads as a real object.
+// Imported lazily on the client.
 import {
   BufferAttribute,
   BufferGeometry,
-  Color,
+  Euler,
   Group,
-  LineBasicMaterial,
-  LineSegments,
+  Mesh,
   PerspectiveCamera,
-  Plane,
   Points,
-  Raycaster,
+  Quaternion,
   Scene,
   ShaderMaterial,
-  Vector2,
+  SphereGeometry,
   Vector3,
-  WebGLRenderer,
+  Vector4,
 } from "three";
+import { clamp, createStage, damp, smoothstep, trackPointer, type StageHandle } from "@/components/three/stage";
 
-export type FieldVariant = "hero" | "footer";
-export type FieldMode = "topology" | "torus" | "sphere";
+export type FieldMode = "knot" | "orbit" | "terrain";
+export type FieldHandle = StageHandle & { setMode: (mode: FieldMode) => void };
 
-export type FieldHandle = {
-  dispose: () => void;
-  setMotion: (enabled: boolean) => void;
-  setMode: (mode: FieldMode) => void;
-};
+const MODE: Record<FieldMode, number> = { knot: 0, orbit: 1, terrain: 2 };
+const FOV = 30;
+const DISTANCE = 13.4;
+const START_TIME = 14.5;
+const MORPH_SECONDS = 1.7;
+const PULSES = 4;
+const TERRAIN_RADIUS = 3.15;
+const TUBE = 0.52;
+const CORE = 1.92;
 
-const MODE_INDEX: Record<FieldMode, number> = {
-  topology: 0,
-  torus: 1,
-  sphere: 2,
-};
-
-type Preset = {
-  camera: [number, number, number];
-  target: [number, number, number];
-  fov: number;
-  width: number;
-  depth: number;
-  start: number;
-  near: number;
-  far: number;
-  dot: number;
-  opacity: number;
-  amplitude: number;
-};
-
-const PRESETS: Record<FieldVariant, Preset> = {
-  hero: {
-    camera: [0, 4.6, 10.6],
-    target: [0, -0.45, -8.5],
-    fov: 35,
-    width: 66,
-    depth: 38,
-    start: 5.5,
-    near: 2.2,
-    far: 42,
-    dot: 0.104,
-    opacity: 0.96,
-    amplitude: 1.08,
-  },
-  footer: {
-    camera: [-3, 3.4, 9],
-    target: [2.5, 0.2, -8],
-    fov: 42,
-    width: 52,
-    depth: 34,
-    start: 5,
-    near: 2.5,
-    far: 36,
-    dot: 0.094,
-    opacity: 0.88,
-    amplitude: 0.96,
-  },
-};
-
-const RIPPLES = 4;
-
-const VERTEX = /* glsl */ `
+const SHAPES = /* glsl */ `
+#define PULSES ${PULSES}
 uniform float uTime;
-uniform vec2 uPointer;
-uniform vec3 uPointer3D;
-uniform float uPointerStrength;
-uniform vec3 uRipples[${RIPPLES}];
-uniform float uScale;
-uniform float uMaxSize;
-uniform float uDot;
-uniform float uNear;
-uniform float uFar;
-uniform float uHalfWidth;
-uniform float uAmp;
-uniform float uFromMode;
-uniform float uToMode;
+uniform vec4 uPulses[PULSES];
+
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+// A press sends a wave through the shape from the point that was touched.
+float pulse(vec3 p) {
+  float sum = 0.0;
+  for (int i = 0; i < PULSES; i++) {
+    float age = uTime - uPulses[i].w;
+    if (age > 0.0 && age < 2.8) {
+      float gap = distance(p, uPulses[i].xyz) - age * 2.9;
+      sum += exp(-gap * gap * 7.0) * (1.0 - age / 2.8);
+    }
+  }
+  return min(sum, 1.0);
+}
+
+float height(vec2 p) {
+  float r = length(p) / ${TERRAIN_RADIUS.toFixed(2)};
+  float h = sin(p.x * 1.15 + uTime * 0.55) * 0.42;
+  h += sin(p.y * 1.4 - uTime * 0.42 + p.x * 0.5) * 0.36;
+  h += cos(length(p - vec2(-1.1, 0.8)) * 2.1 - uTime * 0.8) * 0.26;
+  h *= 1.0 - smoothstep(0.45, 1.05, r) * 0.82;
+  return h + pulse(vec3(p.x, 0.0, p.y)) * 0.42;
+}
+
+vec3 terrainNormal(vec2 p, float h) {
+  const float e = 0.06;
+  return normalize(vec3(h - height(p + vec2(e, 0.0)), e, h - height(p + vec2(0.0, e))));
+}
+`;
+
+const DOTS_VERTEX = /* glsl */ `
+${SHAPES}
+uniform vec3 uLight;
+uniform float uDark;
+uniform float uFrom;
+uniform float uTo;
 uniform float uMorph;
-uniform vec2 uOrbit;
+uniform float uScale;
+uniform vec3 uSpacing;
 
-attribute vec3 aTorus;
-attribute vec3 aSphere;
-attribute float aSeed;
-attribute float aRing;
+attribute vec4 aKnot;      // position, distance along the loop
+attribute vec3 aKnotNormal;
+attribute vec4 aOrbit;     // position, 0 core / 1 and 2 rings
+attribute vec3 aTerrain;   // x, z, shown
+attribute vec2 aOrder;     // place in the sweep, random
 
 varying float vAlpha;
-varying float vContour;
+varying float vSize;
 
-mat2 rot2(float a) {
-  float c = cos(a);
-  float s = sin(a);
-  return mat2(c, -s, s, c);
+void knot(out vec3 p, out vec3 n, out float ink) {
+  n = aKnotNormal;
+  // Three packets travel around the loop.
+  float lane = fract(aKnot.w * 3.0 - uTime * 0.1) - 0.5;
+  float packet = exp(-lane * lane * 130.0);
+  float wave = pulse(aKnot.xyz);
+  p = aKnot.xyz + n * (packet * 0.07 + wave * 0.16);
+  ink = packet * 0.75 + wave * 0.7;
 }
 
-float swell(vec2 p, float t) {
-  float h = sin(p.x * 0.36 + t * 0.54) * 0.48;
-  h += sin(p.y * 0.5 - t * 0.43 + p.x * 0.12) * 0.38;
-  h += sin((p.x * 0.78 + p.y * 0.62) * 0.32 + t * 0.31) * 0.42;
-  h += cos(length(p - vec2(-8.0, -15.0)) * 0.58 - t * 0.68) * 0.22;
-  return h;
-}
-
-vec3 evalTopology(vec3 basePos, out float crest, out float contour, out float edgeFade) {
-  vec3 p = basePos;
-  vec2 xz = p.xz;
-  float h = swell(xz, uTime) * uAmp;
-
-  // Fluid hydraulic pointer lift + concentric micro-rings.
-  float d = distance(xz, uPointer);
-  float bump = exp(-d * d * 0.14) * uPointerStrength;
-  float lift = bump * 1.45 + sin(d * 2.5 - uTime * 3.4) * exp(-d * 0.4) * 0.24 * uPointerStrength;
-
-  // Click shockwaves travel outward across the field.
-  float shock = 0.0;
-  for (int i = 0; i < ${RIPPLES}; i++) {
-    float age = uTime - uRipples[i].z;
-    if (age > 0.0 && age < 5.2) {
-      float gap = distance(xz, uRipples[i].xy) - age * 4.6;
-      float ring = exp(-gap * gap * 0.85) * (1.0 - age / 5.2);
-      lift += ring * 0.92;
-      shock += ring;
-    }
-  }
-
-  p.y = h + lift;
-  float elev = h + lift * 1.15;
-  crest = smoothstep(-1.15, 1.35, elev);
-  // Crisp topographic iso-contour ridge highlight.
-  float band = abs(fract(elev * 1.35 + 0.5) * 2.0 - 1.0);
-  contour = smoothstep(0.84, 0.99, band) * 0.42 + min(shock * 0.75, 0.6);
-  edgeFade = 1.0 - smoothstep(uHalfWidth * 0.72, uHalfWidth, abs(basePos.x));
-  return p;
-}
-
-vec3 evalTorus(vec3 torusPos, out float crest, out float contour) {
-  vec3 p = torusPos;
-  // Harmonic breathing ripple running around the twisted parametric ribbon.
-  float angle = atan(p.z, p.x);
-  float breath = sin(angle * 3.0 - uTime * 1.15 + aSeed * 1.4) * 0.14;
-  p *= (1.0 + breath * 0.45);
-  p.y += sin(angle * 2.0 + uTime * 0.85) * 0.12;
-
-  // Shockwave pulse expanding from center on click.
-  float shock = 0.0;
-  for (int i = 0; i < ${RIPPLES}; i++) {
-    float age = uTime - uRipples[i].z;
-    if (age > 0.0 && age < 3.6) {
-      float gap = length(p) - age * 2.3;
-      float ring = exp(-gap * gap * 2.2) * (1.0 - age / 3.6);
-      p += normalize(p + vec3(0.0001)) * ring * 0.42;
-      shock += ring;
-    }
-  }
-
-  // Interactive orbital rotation + continuous slow sculptural drift.
-  p.yz = rot2(0.78 + uOrbit.y) * p.yz;
-  p.xz = rot2(uTime * 0.24 + uOrbit.x) * p.xz;
-
-  // Pointer repulsion in 3D space.
-  float pd = distance(p, uPointer3D);
-  float push = exp(-pd * pd * 0.35) * uPointerStrength;
-  p += normalize(p - uPointer3D + vec3(0.0001)) * push * 0.36;
-
-  crest = smoothstep(-2.4, 2.6, p.z + p.y * 0.45) * 0.85 + 0.15;
-  contour = min(shock * 0.9 + push * 0.45, 0.8);
-  return p;
-}
-
-vec3 evalSphere(vec3 spherePos, out float crest, out float contour) {
-  vec3 p = spherePos;
-
-  // Orbital rings spin counter to the geodesic core.
-  if (aRing > 0.5) {
-    float dir = aRing > 1.5 ? -1.0 : 1.0;
-    p.xz = rot2(uTime * 0.34 * dir) * p.xz;
-    if (aRing > 1.5) {
-      p.yz = rot2(0.95) * p.yz;
-      p.xy = rot2(-0.55) * p.xy;
-    } else {
-      p.yz = rot2(0.42) * p.yz;
-    }
+void orbit(out vec3 p, out vec3 n, out float ink) {
+  p = aOrbit.xyz;
+  if (aOrbit.w < 0.5) {
+    p.xz = rot(uTime * 0.16) * p.xz;
+    n = normalize(p);
+    // Agreement sweeps from pole to pole.
+    float band = p.y / ${CORE.toFixed(2)} - (fract(uTime * 0.12) * 3.4 - 1.7);
+    float sweep = exp(-band * band * 60.0);
+    float wave = pulse(p);
+    p += n * (sweep * 0.025 + wave * 0.16);
+    ink = sweep * 0.75 + wave * 0.7;
   } else {
-    // Quorum consensus wave sweeping across latitudes of the sphere.
-    float latWave = sin(p.y * 2.8 - uTime * 1.9);
-    float pulse = smoothstep(0.65, 1.0, latWave) * 0.14;
-    p *= (1.0 + pulse);
-    p.xz = rot2(uTime * 0.2) * p.xz;
+    float way = aOrbit.w > 1.5 ? -1.0 : 1.0;
+    float turn = atan(p.z, p.x) / 6.2831853;
+    float bead = fract(turn * 2.0 - uTime * 0.07 * way) - 0.5;
+    ink = 0.25 + exp(-bead * bead * 260.0) * 1.2;
+    p.yz = rot(way > 0.0 ? 0.42 : 1.02) * p.yz;
+    p.xy = rot(way > 0.0 ? 0.3 : -0.52) * p.xy;
+    n = vec3(0.0);
   }
-
-  float shock = 0.0;
-  for (int i = 0; i < ${RIPPLES}; i++) {
-    float age = uTime - uRipples[i].z;
-    if (age > 0.0 && age < 3.4) {
-      float gap = (p.y + 3.2) - age * 2.6;
-      float ring = exp(-gap * gap * 1.6) * (1.0 - age / 3.4);
-      p *= (1.0 + ring * 0.16);
-      shock += ring;
-    }
-  }
-
-  p.yz = rot2(uOrbit.y) * p.yz;
-  p.xz = rot2(uOrbit.x) * p.xz;
-
-  float pd = distance(p, uPointer3D);
-  float push = exp(-pd * pd * 0.32) * uPointerStrength;
-  p += normalize(p - uPointer3D + vec3(0.0001)) * push * 0.3;
-
-  crest = smoothstep(-2.6, 2.6, p.z + (aRing > 0.5 ? 0.5 : 0.0));
-  float quorumBand = smoothstep(0.82, 0.99, sin(p.y * 2.8 - uTime * 1.9));
-  contour = min(quorumBand * 0.45 + shock * 0.85 + push * 0.4, 0.85);
-  return p;
 }
 
-vec3 sampleMode(float mode, out float crest, out float contour, out float edgeFade) {
-  // One return path: early returns make the Direct3D compiler warn about
-  // uninitialised results on Windows.
-  vec3 p = position;
-  crest = 0.0;
-  contour = 0.0;
-  edgeFade = 1.0;
-  if (mode < 0.5) p = evalTopology(position, crest, contour, edgeFade);
-  else if (mode < 1.5) p = evalTorus(aTorus, crest, contour);
-  else p = evalSphere(aSphere, crest, contour);
-  return p;
+void terrain(out vec3 p, out vec3 n, out float ink) {
+  float h = height(aTerrain.xy);
+  n = terrainNormal(aTerrain.xy, h);
+  p = vec3(aTerrain.x, h, aTerrain.y);
+  ink = 0.06 + pulse(vec3(aTerrain.x, 0.0, aTerrain.y)) * 0.7;
+}
+
+void shape(float mode, out vec3 p, out vec3 n, out float ink, out float spacing) {
+  if (mode < 0.5) { knot(p, n, ink); spacing = uSpacing.x; }
+  else if (mode < 1.5) { orbit(p, n, ink); spacing = uSpacing.y; }
+  else { terrain(p, n, ink); spacing = uSpacing.z * aTerrain.z; }
 }
 
 void main() {
-  float cA, kA, eA;
-  float cB, kB, eB;
-  vec3 pA = sampleMode(uFromMode, cA, kA, eA);
-  vec3 pB = pA;
-  cB = cA;
-  kB = kA;
-  eB = eA;
-  if (uFromMode != uToMode) pB = sampleMode(uToMode, cB, kB, eB);
+  vec3 pA, nA, pB, nB;
+  float inkA, inkB, gapA, gapB;
+  shape(uFrom, pA, nA, inkA, gapA);
+  pB = pA; nB = nA; inkB = inkA; gapB = gapA;
+  if (uFrom != uTo) shape(uTo, pB, nB, inkB, gapB);
 
-  // Staggered per-particle morph timing with a subtle helical swirl arc mid-flight.
-  float localT = clamp((uMorph * 1.32) - aSeed * 0.32, 0.0, 1.0);
-  float smoothT = localT * localT * (3.0 - 2.0 * localT);
+  // The change sweeps around the form instead of happening everywhere at once.
+  float delay = aOrder.x * 0.42 + aOrder.y * 0.13;
+  float t = clamp((uMorph - delay) / 0.45, 0.0, 1.0);
+  t = t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0;
+  float flight = sin(t * 3.14159265);
 
-  vec3 pos = mix(pA, pB, smoothT);
-  float swirl = sin(smoothT * 3.14159265);
-  if (swirl > 0.001) {
-    vec3 arc = normalize(vec3(pos.z + 0.1, (aSeed - 0.5) * 2.4, -pos.x + 0.1));
-    pos += arc * swirl * 1.35;
-  }
+  vec3 p = mix(pA, pB, t);
+  p *= 1.0 + flight * (0.16 + aOrder.y * 0.3);
+  p.xy = rot(flight * 0.35) * p.xy;
+  vec3 n = mix(nA, nB, t);
 
-  float crest = mix(cA, cB, smoothT);
-  float contour = mix(kA, kB, smoothT);
-  float edgeFade = mix(eA, eB, smoothT);
+  vec4 view = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * view;
 
-  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-  gl_Position = projectionMatrix * mv;
+  float flat_ = step(length(n), 0.01);
+  vec3 vn = normalize(normalMatrix * n + vec3(0.0, 0.0, 0.0001));
+  float facing = dot(vn, normalize(-view.xyz));
+  float lit = smoothstep(0.1, 0.94, 0.5 + 0.5 * dot(vn, uLight));
+  // Light spreads on black, so the dark version is drawn with less of it.
+  float ink = mix(mix(1.0 - lit, lit * lit * 0.5, uDark), 0.3, flat_);
+  ink = clamp(ink + mix(inkA, inkB, t), 0.0, 1.0);
 
-  float depth = max(0.5, -mv.z);
-  float isSculpture = mix(uFromMode > 0.5 ? 1.0 : 0.0, uToMode > 0.5 ? 1.0 : 0.0, smoothT);
+  float seen = mix(smoothstep(0.0, 0.2, facing), 1.0, max(flat_, flight));
+  float size = mix(gapA, gapB, t) * mix(0.2, 1.06, sqrt(ink));
+  size *= mix(1.0, 0.55, flight) * mix(0.55, 1.0, seen);
+  float pixels = size * uScale / max(0.5, -view.z);
 
-  // Halftone shading: crests and iso-contour ridges draw with sharper, larger dots.
-  float sizeScale = mix(uDot, uDot * 0.62, isSculpture);
-  float size = sizeScale * mix(0.42, 1.44, crest) * (1.0 + contour * 0.42) * (0.86 + aSeed * 0.28);
-  gl_PointSize = clamp(size * uScale / depth, 1.0, uMaxSize);
-
-  float topoFade = (1.0 - smoothstep(uFar * 0.4, uFar, depth)) * smoothstep(uNear, uNear + 2.4, depth) * edgeFade;
-  float sculptFade = (1.0 - smoothstep(12.0, 26.0, depth)) * mix(0.28, 1.0, crest);
-  float fade = mix(topoFade, sculptFade, isSculpture);
-
-  vContour = contour;
-  vAlpha = clamp(fade * mix(0.46, 1.0, crest) * (1.0 + contour * 0.25), 0.0, 1.0);
+  // Below a pixel and a half a dot fades instead of flickering.
+  vSize = max(pixels, 1.5);
+  vAlpha = seen * min(1.0, (pixels * pixels) / 2.25);
+  gl_PointSize = vSize + 1.0;
 }
 `;
 
-const FRAGMENT = /* glsl */ `
-uniform vec3 uColor;
-uniform float uOpacity;
+const DOTS_FRAGMENT = /* glsl */ `
+uniform vec3 uInk;
 varying float vAlpha;
-varying float vContour;
+varying float vSize;
 
 void main() {
-  float d = length(gl_PointCoord - 0.5);
-  float edge = mix(0.35, 0.3, min(vContour, 1.0));
-  float alpha = (1.0 - smoothstep(edge, 0.5, d)) * vAlpha * uOpacity;
-  if (alpha < 0.012) discard;
-  gl_FragColor = vec4(uColor, alpha);
+  float d = length(gl_PointCoord - 0.5) * (vSize + 1.0);
+  float alpha = (1.0 - smoothstep(vSize * 0.5 - 0.5, vSize * 0.5 + 0.5, d)) * vAlpha;
+  if (alpha < 0.02) discard;
+  gl_FragColor = vec4(uInk, alpha);
 }
 `;
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
+// Writes depth only. While the dots are in flight it backs away from the
+// camera, so what it was hiding comes into view gradually.
+const SOLID_VERTEX = /* glsl */ `
+${SHAPES}
+uniform float uMode;
+uniform float uBack;
+void main() {
+  vec3 p = position;
+  if (uMode > 1.5) p = vec3(p.x, height(p.xz) - 0.07, p.z);
+  vec4 view = modelViewMatrix * vec4(p, 1.0);
+  view.z -= uBack;
+  gl_Position = projectionMatrix * view;
 }
+`;
 
-function buildWireGuides(): { group: Group; torusRings: LineSegments; sphereRings: LineSegments; matTorus: LineBasicMaterial; matSphere: LineBasicMaterial } {
-  const group = new Group();
+const SOLID_FRAGMENT = /* glsl */ `void main() { gl_FragColor = vec4(0.0); }`;
 
-  // Parametric meridian rings for Torus mode.
-  const torusVerts: number[] = [];
-  const ringSteps = 96;
-  const radii = [2.95, 3.65];
-  for (const r of radii) {
-    for (let i = 0; i < ringSteps; i += 1) {
-      const a0 = (i / ringSteps) * Math.PI * 2;
-      const a1 = ((i + 1) / ringSteps) * Math.PI * 2;
-      torusVerts.push(Math.cos(a0) * r * 1.15, Math.sin(a0 * 2) * 0.22, Math.sin(a0) * r);
-      torusVerts.push(Math.cos(a1) * r * 1.15, Math.sin(a1 * 2) * 0.22, Math.sin(a1) * r);
+/** A trefoil with even spacing along its length and a frame that never flips. */
+function buildKnot(count: number) {
+  const curve = (t: number) => {
+    const wide = 1.72 + 0.8 * Math.cos(3 * t);
+    return new Vector3(wide * Math.cos(2 * t), wide * Math.sin(2 * t), 0.86 * Math.sin(3 * t));
+  };
+  const fine = 2400;
+  const lengths = [0];
+  let previous = curve(0);
+  for (let i = 1; i <= fine; i += 1) {
+    const next = curve((i / fine) * Math.PI * 2);
+    lengths.push(lengths[i - 1] + next.distanceTo(previous));
+    previous = next;
+  }
+  const total = lengths[fine];
+  const around = Math.max(12, Math.round(Math.sqrt((count * Math.PI * 2 * TUBE) / total)));
+  const along = Math.floor(count / around);
+
+  const centres: Vector3[] = [];
+  const tangents: Vector3[] = [];
+  let cursor = 0;
+  for (let i = 0; i < along; i += 1) {
+    const target = (i / along) * total;
+    while (lengths[cursor + 1] < target) cursor += 1;
+    const t = ((cursor + (target - lengths[cursor]) / (lengths[cursor + 1] - lengths[cursor])) / fine) * Math.PI * 2;
+    centres.push(curve(t));
+    tangents.push(curve(t + 0.001).sub(curve(t - 0.001)).normalize());
+  }
+
+  // Parallel transport, then spread the leftover twist over the whole loop.
+  const normals = [new Vector3(0, 0, 1).cross(tangents[0]).normalize()];
+  const turn = new Quaternion();
+  for (let i = 1; i <= along; i += 1) {
+    turn.setFromUnitVectors(tangents[i - 1], tangents[i % along]);
+    normals.push(normals[i - 1].clone().applyQuaternion(turn).normalize());
+  }
+  const side = tangents[0].clone().cross(normals[0]);
+  const twist = Math.atan2(normals[along].dot(side), normals[along].dot(normals[0]));
+
+  const point = (i: number, angle: number, radius: number) => {
+    const n = normals[i % along];
+    const b = tangents[i % along].clone().cross(n);
+    const a = angle - (twist * (i % along)) / along;
+    const normal = n.clone().multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a));
+    return { normal, position: centres[i % along].clone().addScaledVector(normal, radius) };
+  };
+
+  const dots: { position: Vector3; normal: Vector3; along: number }[] = [];
+  for (let i = 0; i < along; i += 1) {
+    for (let j = 0; j < around; j += 1) {
+      const { position, normal } = point(i, ((j + (i % 2) * 0.5) / around) * Math.PI * 2, TUBE);
+      dots.push({ position, normal, along: i / along });
     }
   }
-  const torusGeo = new BufferGeometry();
-  torusGeo.setAttribute("position", new BufferAttribute(new Float32Array(torusVerts), 3));
-  const matTorus = new LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false });
-  const torusRings = new LineSegments(torusGeo, matTorus);
 
-  // Geodesic astrolabe circles for Sphere mode.
-  const sphereVerts: number[] = [];
-  const addCircle = (radius: number, tiltX: number, tiltZ: number) => {
-    const cx = Math.cos(tiltX);
-    const sx = Math.sin(tiltX);
-    const cz = Math.cos(tiltZ);
-    const sz = Math.sin(tiltZ);
-    for (let i = 0; i < ringSteps; i += 1) {
-      const pts = [i, i + 1].map((idx) => {
-        const a = (idx / ringSteps) * Math.PI * 2;
-        const x0 = Math.cos(a) * radius;
-        const z0 = Math.sin(a) * radius;
-        // Rotate around X then Z
-        const y1 = -z0 * sx;
-        const z1 = z0 * cx;
-        const x2 = x0 * cz - y1 * sz;
-        const y2 = x0 * sz + y1 * cz;
-        return [x2, y2, z1];
-      });
-      sphereVerts.push(pts[0][0], pts[0][1], pts[0][2], pts[1][0], pts[1][1], pts[1][2]);
+  // The hidden solid sits just under the dots.
+  const steps = Math.min(along, 260);
+  const sides = 18;
+  const vertices: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i < steps; i += 1) {
+    for (let j = 0; j < sides; j += 1) {
+      const { position } = point(Math.floor((i / steps) * along), (j / sides) * Math.PI * 2, TUBE - 0.06);
+      vertices.push(position.x, position.y, position.z);
+      const a = i * sides + j;
+      const b = i * sides + ((j + 1) % sides);
+      const c = ((i + 1) % steps) * sides + j;
+      const d = ((i + 1) % steps) * sides + ((j + 1) % sides);
+      indices.push(a, c, b, b, c, d);
     }
-  };
-  addCircle(2.42, 0.0, 0.0);
-  addCircle(2.42, Math.PI / 2, 0.0);
-  addCircle(3.05, 0.42, 0.0);
-  addCircle(3.32, 0.95, -0.55);
+  }
+  const solid = new BufferGeometry();
+  solid.setAttribute("position", new BufferAttribute(new Float32Array(vertices), 3));
+  solid.setIndex(indices);
+  return { dots, solid, spacing: total / along };
+}
 
-  const sphereGeo = new BufferGeometry();
-  sphereGeo.setAttribute("position", new BufferAttribute(new Float32Array(sphereVerts), 3));
-  const matSphere = new LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false });
-  const sphereRings = new LineSegments(sphereGeo, matSphere);
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
-  group.add(torusRings, sphereRings);
-  return { group, torusRings, sphereRings, matTorus, matSphere };
+function buildOrbit(count: number) {
+  const perRing = Math.floor(count * 0.075);
+  const core = count - perRing * 2;
+  const dots: Vector4[] = [];
+  for (let i = 0; i < core; i += 1) {
+    const y = 1 - (2 * (i + 0.5)) / core;
+    const r = Math.sqrt(1 - y * y);
+    dots.push(new Vector4(Math.cos(GOLDEN * i) * r * CORE, y * CORE, Math.sin(GOLDEN * i) * r * CORE, 0));
+  }
+  const spacing = Math.sqrt((4 * Math.PI * CORE * CORE) / core);
+  for (const [ring, radius] of [[1, 2.62], [2, 3]] as const) {
+    const lanes = 3;
+    const perLane = Math.floor(perRing / lanes);
+    for (let i = 0; i < perRing; i += 1) {
+      const lane = i % lanes;
+      const angle = ((Math.floor(i / lanes) + lane * 0.5) / perLane) * Math.PI * 2;
+      const r = radius + (lane - 1) * spacing * 0.95;
+      dots.push(new Vector4(Math.cos(angle) * r, 0, Math.sin(angle) * r, ring));
+    }
+  }
+  return { dots, spacing };
+}
+
+function buildTerrain(count: number) {
+  // The disc needs fewer dots than the solids; the rest wait inside it, unseen.
+  const shown = Math.floor(count * 0.56);
+  const dots: Vector3[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const k = i % shown;
+    const r = Math.sqrt((k + 0.5) / shown) * TERRAIN_RADIUS;
+    dots.push(new Vector3(Math.cos(GOLDEN * k) * r, Math.sin(GOLDEN * k) * r, i < shown ? 1 : 0));
+  }
+  return { dots, spacing: Math.sqrt((Math.PI * TERRAIN_RADIUS * TERRAIN_RADIUS) / shown) };
+}
+
+/** Dots keep their angle around the form when it changes, so a morph turns rather than scatters. */
+function byAngle<T>(items: T[], angle: (item: T) => number) {
+  return items
+    .map((item) => ({ item, key: angle(item) }))
+    .sort((left, right) => left.key - right.key)
+    .map(({ item }) => item);
+}
+
+function poseOf(mode: FieldMode, time: number, euler: Euler, out: Quaternion) {
+  if (mode === "knot") euler.set(-0.42 + Math.sin(time * 0.31) * 0.1, Math.sin(time * 0.22) * 0.5, time * 0.09);
+  else if (mode === "orbit") euler.set(0.3, Math.sin(time * 0.2) * 0.35, -0.16);
+  else euler.set(0.66, time * 0.07, 0);
+  return out.setFromEuler(euler);
 }
 
 export function createField(
   canvas: HTMLCanvasElement,
   host: HTMLElement,
-  options: { variant: FieldVariant; motion: boolean; initialMode?: FieldMode; context?: WebGL2RenderingContext },
+  options: { motion: boolean; initialMode?: FieldMode; context?: WebGL2RenderingContext },
 ): FieldHandle {
-  const preset = PRESETS[options.variant];
-  const renderer = new WebGLRenderer({ canvas, context: options.context, alpha: true, antialias: false, powerPreference: "low-power" });
-  renderer.setClearColor(0x000000, 0);
-
   const scene = new Scene();
-  const camera = new PerspectiveCamera(preset.fov, 1, 0.1, 140);
-  const topoCamBase = new Vector3(...preset.camera);
-  const topoTargetBase = new Vector3(...preset.target);
-  const sculptCamBase = new Vector3(0, 0.3, 12);
-  const sculptTargetBase = new Vector3(0, 0, 0);
+  const camera = new PerspectiveCamera(FOV, 1, 0.1, 60);
+  const sculpture = new Group();
+  scene.add(sculpture);
 
-  const currentTarget = topoTargetBase.clone();
-  camera.position.copy(topoCamBase);
-  camera.lookAt(currentTarget);
+  const requested = host.clientWidth < 480 ? 8200 : 15500;
+  const knot = buildKnot(requested);
+  const count = knot.dots.length;
+  const orbit = buildOrbit(count);
+  const terrain = buildTerrain(count);
+  const knotDots = byAngle(knot.dots, (dot) => Math.atan2(dot.position.y, dot.position.x));
+  const orbitDots = byAngle(orbit.dots, (dot) => Math.atan2(dot.z, dot.x));
+  const terrainDots = byAngle(terrain.dots, (dot) => Math.atan2(dot.y, dot.x));
 
-  // Staggered grid of points. Density scales gracefully for mobile GPUs.
-  const spacing = host.clientWidth < 720 ? 0.38 : 0.295;
-  const cols = Math.floor(preset.width / spacing);
-  const rows = Math.floor(preset.depth / spacing);
-  const count = cols * rows;
-
-  const positions = new Float32Array(count * 3);
-  const torusPositions = new Float32Array(count * 3);
-  const spherePositions = new Float32Array(count * 3);
-  const seeds = new Float32Array(count);
-  const rings = new Float32Array(count);
-
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  const sphereCoreCount = Math.floor(count * 0.78);
-  const ring1Count = Math.floor(count * 0.12);
-
-  let index = 0;
-  for (let row = 0; row < rows; row += 1) {
-    const offset = row % 2 === 0 ? 0 : spacing / 2;
-    const vNorm = row / Math.max(1, rows - 1);
-    for (let col = 0; col < cols; col += 1) {
-      const uNorm = col / Math.max(1, cols - 1);
-      const seed = Math.abs(Math.sin(index * 12.9898 + 0.17) * 43758.5453) % 1;
-      seeds[index] = seed;
-
-      // 1. Topology field coordinates
-      positions[index * 3] = (uNorm - 0.5) * preset.width + offset;
-      positions[index * 3 + 1] = 0;
-      positions[index * 3 + 2] = preset.start - vNorm * preset.depth;
-
-      // 2. Sculptural Twisted Parametric Torus Knot / Moebius shell
-      const u = uNorm * Math.PI * 2;
-      const v = vNorm * Math.PI * 2;
-      const twist = u * 1.5;
-      const majorR = 2.55 + Math.cos(u * 3) * 0.26;
-      const tubeA = 0.92 * Math.cos(v + twist);
-      const tubeB = 0.52 * Math.sin(v + twist);
-      const r = majorR + tubeA;
-      torusPositions[index * 3] = r * Math.cos(u) * 1.24;
-      torusPositions[index * 3 + 1] = tubeB * 1.65 + Math.sin(u * 3) * 0.32;
-      torusPositions[index * 3 + 2] = r * Math.sin(u);
-
-      // 3. Fibonacci Geodesic Consensus Sphere + 2 Astrolabe Rings
-      if (index < sphereCoreCount) {
-        const t = (index + 0.5) / sphereCoreCount;
-        const y = 1 - 2 * t;
-        const rad = Math.sqrt(Math.max(0, 1 - y * y));
-        const theta = goldenAngle * index;
-        const radius = 2.25;
-        spherePositions[index * 3] = Math.cos(theta) * rad * radius;
-        spherePositions[index * 3 + 1] = y * radius;
-        spherePositions[index * 3 + 2] = Math.sin(theta) * rad * radius;
-        rings[index] = 0;
-      } else if (index < sphereCoreCount + ring1Count) {
-        const ringIdx = index - sphereCoreCount;
-        const a = (ringIdx / ring1Count) * Math.PI * 2;
-        const spread = (seed - 0.5) * 0.22;
-        const radius = 3.05 + spread;
-        spherePositions[index * 3] = Math.cos(a) * radius;
-        spherePositions[index * 3 + 1] = (seed - 0.5) * 0.08;
-        spherePositions[index * 3 + 2] = Math.sin(a) * radius;
-        rings[index] = 1;
-      } else {
-        const ringIdx = index - sphereCoreCount - ring1Count;
-        const total = Math.max(1, count - sphereCoreCount - ring1Count);
-        const a = (ringIdx / total) * Math.PI * 2;
-        const spread = (seed - 0.5) * 0.24;
-        const radius = 3.32 + spread;
-        spherePositions[index * 3] = Math.cos(a) * radius;
-        spherePositions[index * 3 + 1] = (seed - 0.5) * 0.08;
-        spherePositions[index * 3 + 2] = Math.sin(a) * radius;
-        rings[index] = 2;
-      }
-
-      index += 1;
-    }
+  const aKnot = new Float32Array(count * 4);
+  const aKnotNormal = new Float32Array(count * 3);
+  const aOrbit = new Float32Array(count * 4);
+  const aTerrain = new Float32Array(count * 3);
+  const aOrder = new Float32Array(count * 2);
+  for (let i = 0; i < count; i += 1) {
+    const { position, normal, along } = knotDots[i];
+    aKnot.set([position.x, position.y, position.z, along], i * 4);
+    aKnotNormal.set([normal.x, normal.y, normal.z], i * 3);
+    aOrbit.set(orbitDots[i].toArray(), i * 4);
+    aTerrain.set(terrainDots[i].toArray(), i * 3);
+    aOrder.set([i / count, Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1], i * 2);
   }
-
   const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(positions, 3));
-  geometry.setAttribute("aTorus", new BufferAttribute(torusPositions, 3));
-  geometry.setAttribute("aSphere", new BufferAttribute(spherePositions, 3));
-  geometry.setAttribute("aSeed", new BufferAttribute(seeds, 1));
-  geometry.setAttribute("aRing", new BufferAttribute(rings, 1));
+  geometry.setAttribute("position", new BufferAttribute(aKnotNormal, 3)); // Three.js needs one to count vertices.
+  geometry.setAttribute("aKnot", new BufferAttribute(aKnot, 4));
+  geometry.setAttribute("aKnotNormal", new BufferAttribute(aKnotNormal, 3));
+  geometry.setAttribute("aOrbit", new BufferAttribute(aOrbit, 4));
+  geometry.setAttribute("aTerrain", new BufferAttribute(aTerrain, 3));
+  geometry.setAttribute("aOrder", new BufferAttribute(aOrder, 2));
 
-  const startMode = options.variant === "hero" ? (options.initialMode ?? "topology") : "topology";
-  const ripples = Array.from({ length: RIPPLES }, () => new Vector3(0, 0, -100));
+  let mode: FieldMode = options.initialMode ?? "knot";
+  let previous: FieldMode = mode;
+  let queued: FieldMode | null = null;
+  let morph = 1;
+  let pulseIndex = 0;
+  let clock = START_TIME;
+
+  const pulses = Array.from({ length: PULSES }, () => new Vector4(0, 0, 0, -100));
+  const shared = { uTime: { value: START_TIME }, uPulses: { value: pulses } };
   const uniforms = {
-    uTime: { value: 0 },
-    uPointer: { value: new Vector2(0, -8) },
-    uPointer3D: { value: new Vector3(0, 0, 0) },
-    uPointerStrength: { value: 0 },
-    uRipples: { value: ripples },
-    uScale: { value: 1 },
-    uMaxSize: { value: 9 },
-    uDot: { value: preset.dot },
-    uNear: { value: preset.near },
-    uFar: { value: preset.far },
-    uHalfWidth: { value: preset.width / 2 },
-    uAmp: { value: preset.amplitude },
-    uColor: { value: new Color(0, 0, 0) },
-    uOpacity: { value: preset.opacity },
-    uFromMode: { value: MODE_INDEX[startMode] },
-    uToMode: { value: MODE_INDEX[startMode] },
+    ...shared,
+    uInk: { value: new Vector3() },
+    uDark: { value: 0 },
+    uLight: { value: new Vector3() },
+    uFrom: { value: MODE[mode] },
+    uTo: { value: MODE[mode] },
     uMorph: { value: 1 },
-    uOrbit: { value: new Vector2(0, 0) },
+    uScale: { value: 1 },
+    uSpacing: { value: new Vector3(knot.spacing, orbit.spacing, terrain.spacing) },
+  };
+  const material = new ShaderMaterial({ uniforms, vertexShader: DOTS_VERTEX, fragmentShader: DOTS_FRAGMENT, transparent: true, depthWrite: false });
+  const dots = new Points(geometry, material);
+  dots.frustumCulled = false;
+  dots.renderOrder = 1;
+  sculpture.add(dots);
+
+  const solidGeometry: Record<FieldMode, BufferGeometry> = {
+    knot: knot.solid,
+    orbit: new SphereGeometry(CORE - 0.05, 48, 32),
+    terrain: buildDisc(TERRAIN_RADIUS, 22, 72),
+  };
+  const solids = Object.fromEntries(
+    (Object.keys(MODE) as FieldMode[]).map((id) => {
+      const mesh = new Mesh(
+        solidGeometry[id],
+        new ShaderMaterial({
+          uniforms: { ...shared, uMode: { value: MODE[id] }, uBack: { value: 0 } },
+          vertexShader: SOLID_VERTEX,
+          fragmentShader: SOLID_FRAGMENT,
+          colorWrite: false,
+        }),
+      );
+      mesh.frustumCulled = false;
+      sculpture.add(mesh);
+      return [id, mesh];
+    }),
+  ) as Record<FieldMode, Mesh<BufferGeometry, ShaderMaterial>>;
+
+  const euler = new Euler();
+  const poseA = new Quaternion();
+  const poseB = new Quaternion();
+  const drag = new Quaternion();
+  const light = new Vector3();
+  const lightTarget = new Vector3();
+  const touch = new Vector3();
+
+  const applyMode = (next: FieldMode, animate: boolean) => {
+    previous = animate ? mode : next;
+    mode = next;
+    morph = animate ? 0 : 1;
   };
 
-  const material = new ShaderMaterial({
-    uniforms,
-    vertexShader: VERTEX,
-    fragmentShader: FRAGMENT,
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-  });
-
-  const points = new Points(geometry, material);
-  points.frustumCulled = false;
-  scene.add(points);
-
-  const wireGuides = options.variant === "hero" ? buildWireGuides() : null;
-  if (wireGuides) scene.add(wireGuides.group);
-
-  // --- state ---
-  let motion = options.motion;
-  let visible = false;
-  let frame = 0;
-  let disposed = false;
-  let time = 14.5;
-  let last = performance.now();
-  let rippleIndex = 0;
-  let nextIdleRipple = time + 2.4;
-
-  let activeMode: FieldMode = startMode;
-  let morphProgress = 1;
-  let queuedMode: FieldMode | null = null;
-
-  const pointerNdc = new Vector2(0, 0);
-  const pointerTarget = new Vector2(0, -8);
-  const pointer3DTarget = new Vector3(0, 0, 0);
-  let pointerInside = false;
-
-  // Interactive orbital drag for sculpture modes
-  let dragPointer: number | null = null;
-  let dragStartX = 0;
-  let dragStartY = 0;
-  const orbitTarget = new Vector2(0, 0);
-  const orbitCurrent = new Vector2(0, 0);
-  const orbitVel = new Vector2(0, 0);
-
-  let rect = host.getBoundingClientRect();
-  const raycaster = new Raycaster();
-  const surface = new Plane(new Vector3(0, 1, 0), -0.3);
-  const viewPlane = new Plane(new Vector3(0, 0, 1), 0);
-  const hit = new Vector3();
-  const tmpCam = new Vector3();
-  const tmpTarget = new Vector3();
-
-  const syncColor = () => {
-    const style = getComputedStyle(host).color;
-    uniforms.uColor.value.setStyle(style);
-    if (wireGuides) {
-      wireGuides.matTorus.color.setStyle(style);
-      wireGuides.matSphere.color.setStyle(style);
-    }
-  };
-
-  const resize = () => {
-    const width = Math.max(1, host.clientWidth);
-    const height = Math.max(1, host.clientHeight);
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.6);
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-
-    const tall = clamp((2.4 - camera.aspect) / 1.6, 0, 1);
-    topoTargetBase.set(preset.target[0], preset.target[1] - tall * 3.1, preset.target[2]);
-    // Pull camera back gently on narrow screens so 3D sculptures fit edge-to-edge.
-    const narrow = clamp((1.55 - camera.aspect) / 0.8, 0, 1);
-    sculptCamBase.set(0, 0.25, 12 + narrow * 4.4);
-
-    uniforms.uScale.value = (height * ratio) / (2 * Math.tan((preset.fov * Math.PI) / 360));
-    uniforms.uMaxSize.value = 9.5 * ratio;
-    rect = host.getBoundingClientRect();
-  };
-
-  const projectTopology = (clientX: number, clientY: number) => {
-    pointerNdc.set(
-      ((clientX - rect.left) / rect.width) * 2 - 1,
-      -(((clientY - rect.top) / rect.height) * 2 - 1),
-    );
-    raycaster.setFromCamera(pointerNdc, camera);
-    return raycaster.ray.intersectPlane(surface, hit);
-  };
-
-  const projectSculpture = (clientX: number, clientY: number) => {
-    pointerNdc.set(
-      ((clientX - rect.left) / rect.width) * 2 - 1,
-      -(((clientY - rect.top) / rect.height) * 2 - 1),
-    );
-    raycaster.setFromCamera(pointerNdc, camera);
-    return raycaster.ray.intersectPlane(viewPlane, hit);
-  };
-
-  const addRipple = (x: number, z: number) => {
-    ripples[rippleIndex].set(x, z, time);
-    rippleIndex = (rippleIndex + 1) % RIPPLES;
-  };
-
-  const render = () => renderer.render(scene, camera);
-
-  const updateCameraAndGuides = (dt: number) => {
-    const isFromSculpt = uniforms.uFromMode.value > 0.5 ? 1 : 0;
-    const isToSculpt = uniforms.uToMode.value > 0.5 ? 1 : 0;
-    const smoothM = morphProgress * morphProgress * (3 - 2 * morphProgress);
-    const sculptWeight = isFromSculpt + (isToSculpt - isFromSculpt) * smoothM;
-
-    const swayX = pointerInside ? pointerNdc.x : 0;
-    const swayY = pointerInside ? pointerNdc.y : 0;
-
-    tmpCam.lerpVectors(topoCamBase, sculptCamBase, sculptWeight);
-    tmpTarget.lerpVectors(topoTargetBase, sculptTargetBase, sculptWeight);
-
-    const desiredX = tmpCam.x + swayX * (1.35 - sculptWeight * 0.55);
-    const desiredY = tmpCam.y + swayY * 0.35 * sculptWeight;
-    const desiredZ = tmpCam.z;
-
-    const k = 1 - Math.exp(-dt * 4.5);
-    camera.position.x += (desiredX - camera.position.x) * k;
-    camera.position.y += (desiredY - camera.position.y) * k;
-    camera.position.z += (desiredZ - camera.position.z) * k;
-    currentTarget.lerp(tmpTarget, k);
-    camera.lookAt(currentTarget);
-
-    if (wireGuides) {
-      const torusTarget = activeMode === "torus" ? smoothM : uniforms.uFromMode.value === 1 ? 1 - smoothM : 0;
-      const sphereTarget = activeMode === "sphere" ? smoothM : uniforms.uFromMode.value === 2 ? 1 - smoothM : 0;
-      wireGuides.matTorus.opacity = torusTarget * 0.16;
-      wireGuides.matSphere.opacity = sphereTarget * 0.2;
-      wireGuides.torusRings.rotation.y = time * 0.24 + orbitCurrent.x;
-      wireGuides.torusRings.rotation.x = 0.78 + orbitCurrent.y;
-      wireGuides.sphereRings.rotation.y = time * 0.16 + orbitCurrent.x;
-      wireGuides.sphereRings.rotation.x = orbitCurrent.y;
-    }
-  };
-
-  function applyMode(mode: FieldMode, animate: boolean) {
-    uniforms.uFromMode.value = animate ? uniforms.uToMode.value : MODE_INDEX[mode];
-    uniforms.uToMode.value = MODE_INDEX[mode];
-    activeMode = mode;
-    morphProgress = animate ? 0 : 1;
-    uniforms.uMorph.value = morphProgress;
-    if (!animate) {
-      updateCameraAndGuides(10);
-      render();
-    }
-  }
-
-  const stop = () => {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-  };
-
-  const tick = (now: number) => {
-    frame = 0;
-    if (disposed || !visible || !motion || document.hidden) return;
-    const delta = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
-    last = now;
-    time += delta;
-    uniforms.uTime.value = time;
-
-    if (morphProgress < 1) {
-      morphProgress = Math.min(1, morphProgress + delta / 0.95);
-      uniforms.uMorph.value = morphProgress;
-      if (morphProgress === 1) {
-        uniforms.uFromMode.value = uniforms.uToMode.value;
-        if (queuedMode) applyMode(queuedMode, true);
-        queuedMode = null;
-      }
-    }
-
-    if (dragPointer === null) {
-      orbitTarget.addScaledVector(orbitVel, delta * 60);
-      orbitVel.multiplyScalar(Math.pow(0.92, delta * 60));
-    }
-    orbitTarget.y = clamp(orbitTarget.y, -1.1, 1.1);
-    orbitCurrent.lerp(orbitTarget, 1 - Math.exp(-delta * 8));
-    uniforms.uOrbit.value.copy(orbitCurrent);
-
-    uniforms.uPointer.value.lerp(pointerTarget, 1 - Math.exp(-delta * 7));
-    uniforms.uPointer3D.value.lerp(pointer3DTarget, 1 - Math.exp(-delta * 7));
-    uniforms.uPointerStrength.value += ((pointerInside ? 1 : 0) - uniforms.uPointerStrength.value) * (1 - Math.exp(-delta * 5));
-
-    updateCameraAndGuides(delta);
-
-    if (activeMode === "topology" && time > nextIdleRipple) {
-      const seed = Math.abs(Math.sin(time * 7.31));
-      addRipple((seed - 0.5) * preset.width * 0.48, -3.5 - ((seed * 97) % 1) * preset.depth * 0.35);
-      nextIdleRipple = time + 4.8 + ((seed * 13) % 1) * 3.6;
-    }
-
-    render();
-    frame = requestAnimationFrame(tick);
-  };
-
-  const start = () => {
-    if (frame || disposed || !visible || !motion || document.hidden) return;
-    last = performance.now();
-    frame = requestAnimationFrame(tick);
-  };
-
-  const onPointerMove = (event: PointerEvent) => {
-    if (!visible || !motion || !event.isPrimary) return;
-    rect = host.getBoundingClientRect();
-    if (event.pointerId === dragPointer && activeMode !== "topology") {
-      const dx = event.clientX - dragStartX;
-      const dy = event.clientY - dragStartY;
-      dragStartX = event.clientX;
-      dragStartY = event.clientY;
-      orbitTarget.x += dx * 0.008;
-      orbitTarget.y = clamp(orbitTarget.y + dy * 0.006, -1.1, 1.1);
-      orbitVel.set(dx * 0.0018, dy * 0.0012);
-      return;
-    }
-    pointerInside = event.pointerType !== "touch";
-    if (activeMode === "topology") {
-      const point = projectTopology(event.clientX, event.clientY);
-      if (point) pointerTarget.set(point.x, point.z);
-    } else {
-      const point = projectSculpture(event.clientX, event.clientY);
-      if (point) pointer3DTarget.copy(point);
-    }
-  };
-
-  const onPointerDown = (event: PointerEvent) => {
-    if (!motion || !event.isPrimary || event.button !== 0) return;
-    rect = host.getBoundingClientRect();
-    if (activeMode !== "topology") {
-      dragPointer = event.pointerId;
-      host.setPointerCapture(event.pointerId);
-      dragStartX = event.clientX;
-      dragStartY = event.clientY;
-      orbitVel.set(0, 0);
-    }
-    const point = activeMode === "topology" ? projectTopology(event.clientX, event.clientY) : projectSculpture(event.clientX, event.clientY);
-    if (point) addRipple(point.x, point.z);
-    else addRipple(0, -6);
-  };
-
-  const onPointerExit = () => { pointerInside = false; };
-  const onPointerUp = (event: PointerEvent) => {
-    if (event.pointerId === dragPointer) dragPointer = null;
-  };
-
-  const onVisibility = () => document.hidden ? stop() : start();
-
-  const intersection = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if (visible) start();
-    else {
-      pointerInside = false;
-      stop();
-    }
-  });
-  intersection.observe(host);
-
-  const resizeObserver = new ResizeObserver(() => {
-    resize();
-    if (!frame) {
-      updateCameraAndGuides(10);
-      render();
-    }
-  });
-  resizeObserver.observe(host);
-
-  const themeObserver = new MutationObserver(() => {
-    syncColor();
-    if (!frame) render();
-  });
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-
-  host.addEventListener("pointermove", onPointerMove, { passive: true });
-  host.addEventListener("pointerdown", onPointerDown);
-  host.addEventListener("pointerleave", onPointerExit);
-  host.addEventListener("lostpointercapture", onPointerUp);
-  document.addEventListener("visibilitychange", onVisibility);
-
-  syncColor();
-  resize();
-  uniforms.uTime.value = time;
-  updateCameraAndGuides(1);
-  render();
-
-  return {
-    setMode(mode) {
-      if (mode === activeMode) { queuedMode = null; return; }
-      if (motion && visible && morphProgress < 1) {
-        queuedMode = mode;
-        return;
-      }
-      queuedMode = null;
-      applyMode(mode, motion && visible);
-      start();
+  const pointer = trackPointer(host, {
+    enabled: () => stage.isRunning(),
+    onPress(x, y) {
+      // Where the press meets the front of the sculpture, in its own space.
+      const reach = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
+      touch.set(x * reach * camera.aspect, y * reach, 1.2);
+      sculpture.worldToLocal(touch);
+      if (mode === "terrain") touch.y = 0;
+      pulses[pulseIndex].set(touch.x, touch.y, touch.z, clock);
+      pulseIndex = (pulseIndex + 1) % PULSES;
     },
-    setMotion(enabled) {
-      motion = enabled;
-      if (enabled) start();
-      else {
-        stop();
-        uniforms.uPointerStrength.value = 0;
-        pointerInside = false;
-        orbitVel.set(0, 0);
-        applyMode(queuedMode ?? activeMode, false);
-        queuedMode = null;
-      }
+  });
+
+  const stage = createStage({
+    canvas,
+    host,
+    context: options.context,
+    scene,
+    camera,
+    startTime: START_TIME,
+    motion: options.motion,
+    onTheme(ink, _paper, dark) {
+      uniforms.uInk.value.set(ink.r, ink.g, ink.b);
+      uniforms.uDark.value = dark ? 1 : 0;
     },
-    dispose() {
-      disposed = true;
-      if (frame) cancelAnimationFrame(frame);
-      intersection.disconnect();
-      resizeObserver.disconnect();
-      themeObserver.disconnect();
-      host.removeEventListener("pointermove", onPointerMove);
-      host.removeEventListener("pointerdown", onPointerDown);
-      host.removeEventListener("pointerleave", onPointerExit);
-      host.removeEventListener("lostpointercapture", onPointerUp);
-      document.removeEventListener("visibilitychange", onVisibility);
+    onResize(_width, height, ratio) {
+      camera.position.set(0, 0, DISTANCE / Math.min(1, camera.aspect));
+      uniforms.uScale.value = (height * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    },
+    onFrame(dt, time) {
+      clock = time;
+      uniforms.uTime.value = time;
+      pointer.update(dt);
+
+      if (morph < 1) {
+        morph = Math.min(1, morph + dt / MORPH_SECONDS);
+        if (morph === 1) {
+          previous = mode;
+          if (queued) applyMode(queued, true);
+          queued = null;
+        }
+      }
+      uniforms.uFrom.value = MODE[previous];
+      uniforms.uTo.value = MODE[mode];
+      uniforms.uMorph.value = morph;
+      for (const id of Object.keys(solids) as FieldMode[]) {
+        const solid = solids[id];
+        const back = id === mode ? 1 - smoothstep(0.72, 1, morph) : smoothstep(0, 0.28, morph);
+        solid.visible = (id === mode || id === previous) && back < 1;
+        solid.material.uniforms.uBack.value = back * 7;
+      }
+
+      poseOf(previous, time, euler, poseA);
+      poseOf(mode, time, euler, poseB);
+      sculpture.quaternion.slerpQuaternions(poseA, poseB, smoothstep(0, 1, morph));
+      euler.set(pointer.pitch - pointer.y * 0.16, pointer.yaw + pointer.x * 0.24, 0);
+      sculpture.quaternion.premultiply(drag.setFromEuler(euler));
+
+      // The light rests above the left shoulder and drifts; the cursor picks it up.
+      lightTarget.set(-0.62 + Math.sin(time * 0.17) * 0.12, 0.66, 0.5);
+      light.set(pointer.x * 1.5, pointer.y * 1.5, 0.62);
+      lightTarget.lerp(light, clamp(pointer.presence, 0, 1) * 0.85).normalize();
+      uniforms.uLight.value.x = damp(uniforms.uLight.value.x, lightTarget.x, dt ? 6 : 1e6, dt || 1);
+      uniforms.uLight.value.y = damp(uniforms.uLight.value.y, lightTarget.y, dt ? 6 : 1e6, dt || 1);
+      uniforms.uLight.value.z = damp(uniforms.uLight.value.z, lightTarget.z, dt ? 6 : 1e6, dt || 1);
+    },
+    onHide: () => pointer.reset(),
+    onDispose() {
+      pointer.dispose();
       geometry.dispose();
       material.dispose();
-      if (wireGuides) {
-        wireGuides.torusRings.geometry.dispose();
-        wireGuides.sphereRings.geometry.dispose();
-        wireGuides.matTorus.dispose();
-        wireGuides.matSphere.dispose();
+      for (const solid of Object.values(solids)) {
+        solid.geometry.dispose();
+        solid.material.dispose();
       }
-      renderer.dispose();
-      renderer.forceContextLoss();
     },
+  });
+
+  return {
+    setMode(next) {
+      if (next === mode) {
+        queued = null;
+        return;
+      }
+      if (stage.isRunning() && morph < 1) {
+        queued = next;
+        return;
+      }
+      applyMode(next, stage.isRunning());
+      if (!stage.isRunning()) stage.redraw();
+    },
+    setMotion(enabled) {
+      stage.setMotion(enabled);
+      if (enabled) return;
+      pointer.reset();
+      applyMode(queued ?? mode, false);
+      queued = null;
+      stage.redraw();
+    },
+    dispose: stage.dispose,
   };
+}
+
+/** A flat disc in the x/z plane with enough rings to follow the terrain. */
+function buildDisc(radius: number, rings: number, sides: number) {
+  const vertices = [0, 0, 0];
+  const indices: number[] = [];
+  for (let ring = 1; ring <= rings; ring += 1) {
+    for (let side = 0; side < sides; side += 1) {
+      const angle = (side / sides) * Math.PI * 2;
+      const r = (ring / rings) * radius;
+      vertices.push(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+      const a = 1 + (ring - 1) * sides + side;
+      const b = 1 + (ring - 1) * sides + ((side + 1) % sides);
+      if (ring === 1) indices.push(0, b, a);
+      else indices.push(a - sides, b, a, a - sides, b - sides, b);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(vertices), 3));
+  geometry.setIndex(indices);
+  return geometry;
 }

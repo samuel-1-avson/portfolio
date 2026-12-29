@@ -1,9 +1,11 @@
 import { githubSnapshot } from "./generated/github.ts";
-import { categoryLabels, projects, statusLabels } from "./projects.ts";
+import { categoryLabels, statusLabels } from "./labels.ts";
+import { projects } from "./projects.ts";
 import type { Project, ProjectCategory } from "./types.ts";
 
 export { education, experience, milestones, profile, recognition, skillGroups, SITE_URL } from "./profile.ts";
-export { categoryLabels, projects, statusLabels } from "./projects.ts";
+export { categoryLabels, statusLabels } from "./labels.ts";
+export { projects } from "./projects.ts";
 export type * from "./types.ts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

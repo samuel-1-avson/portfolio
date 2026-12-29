@@ -42,7 +42,7 @@ export default function SiteHeader() {
   }, [menuOpen]);
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-line bg-[var(--header-bg)] backdrop-blur-md supports-[not(backdrop-filter:blur(1px))]:bg-bg">
+    <header className="site-header no-print sticky top-0 z-40 border-b border-line bg-bg">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:px-8">
         <Link href="/" className="group inline-flex min-h-11 min-w-0 items-center gap-2 whitespace-nowrap font-semibold tracking-tight" aria-label="Samuel Avornyoh — home">
           <span className="truncate text-sm sm:text-[1.05rem]">Samuel Avornyoh</span>
@@ -75,12 +75,11 @@ export default function SiteHeader() {
           <button
             type="button"
             onClick={() => assistant.open()}
-            className="header-action inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border border-line-strong px-2.5 text-sm font-medium transition-colors hover:bg-fg hover:text-bg sm:px-3.5"
+            className="header-action button inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 text-[0.95rem] font-medium"
             aria-haspopup="dialog"
             aria-keyshortcuts="Control+K Meta+K"
             title="Ask the portfolio assistant (Ctrl/⌘ K)"
           >
-            <span aria-hidden="true" className="inline-block size-1.5 bg-current" />
             Ask AI
           </button>
           <span className="hidden sm:inline-flex">
@@ -117,7 +116,6 @@ export default function SiteHeader() {
                   className="flex min-h-12 items-center justify-between text-lg aria-[current=page]:font-semibold"
                 >
                   {item.label}
-                  <span aria-hidden="true" className="font-mono text-xs text-subtle">0{index + 1}</span>
                 </Link>
               </li>
             ))}

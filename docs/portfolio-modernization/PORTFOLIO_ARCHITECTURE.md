@@ -49,8 +49,8 @@ flowchart TB
 
 | Route | Rendering | Purpose |
 | --- | --- | --- |
-| `/` | Static | Hero and five-model gallery, "at a glance" recruiter band, more work, recent milestones |
-| `/work` | Static + client filter island | Case studies plus a filterable, searchable index of all projects (`?category=` is shareable) |
+| `/` | Static | Hero, selected work with its model, a strip of four facts, more work |
+| `/work` | Static + client filter island | Five artwork cards plus a filterable, searchable index of all projects (`?category=` is shareable) |
 | `/work/[slug]` | SSG for all 22 projects (`dynamicParams = false`) | Case study (problem, approach, architecture diagram, request flow, features, decisions, challenges, status) or a short project page |
 | `/work/[slug]/opengraph-image` | SSG | Per-project black-and-white social card |
 | `/about` | Static | Story, experience, skills, education, recognition, timeline |
@@ -68,21 +68,21 @@ src/
     api/chat/route.ts       HTTP boundary for the assistant
   components/
     site/                   header, footer, theme toggle, nav config
-    ui/primitives.tsx       buttons, tags, headings, status, icons
-    work/                   project rows, explorer, architecture diagram
+    ui/primitives.tsx       buttons, headings, disclosure, status, icons
+    work/                   project cards and rows, explorer, architecture diagram
     assistant/              provider (lazy), panel, protocol, ask button
-    field/                  hero field studies and footer still
+    field/                  hero sculpture and footer landscape
     three/                  gallery, shared lazy canvas lifecycle and system scenes
     simulations/            lazy wrapper, player, and one SVG stage per project
-    motion/                 site-wide motion preference and scroll progress
+    motion/                 page transitions, site-wide motion preference, scroll progress
     resume/                 print button
     og/                     social card layout
   content/                  typed content model — the single source of truth
-    types.ts  projects.ts  profile.ts  resume.ts  index.ts  validate.ts
+    types.ts  labels.ts  projects.ts  profile.ts  resume.ts  index.ts  validate.ts
     generated/github.ts     machine-written snapshot (do not edit)
   lib/assistant/            framework-free assistant logic (unit-tested with node:test)
-public/art/                 transparent fallback stills rendered from the 3D scenes
-scripts/                    github sync, résumé PDF, vector search sync/verify
+public/art/                 transparent stills rendered from the 3D scenes, one per theme
+scripts/                    github sync, résumé PDF, 3D stills, vector search sync/verify
 docs/portfolio-modernization/
 ```
 
@@ -94,7 +94,7 @@ Boundaries:
 
 ## 3D artwork and simulations
 
-- **Three.js** is imported only in `field/field-scene.ts` and `three/system-scenes.ts`. `useVisualScene` gates both scene imports on proximity to the viewport, visitor interaction and motion preference. Posters from `public/art` remain available to assistive technology, when motion is off, or without a graphics context.
+- **Three.js** is imported only in `three/stage.ts` and the three scenes: `field/field-scene.ts`, `field/horizon-scene.ts` and `three/system-scenes.ts`. `useVisualScene` gates every scene import on proximity to the viewport, visitor interaction and motion preference. Posters from `public/art` remain available to assistive technology, when motion is off, or without a graphics context.
 - **Gallery metadata** is in `src/content/spatial.ts`; the layout gets project titles, taglines, URLs and status from the main project catalogue. One canvas displays all five models.
 - **Simulation text** lives in `src/content/simulations.ts` (validated by tests). `LazySimulation` loads the React SVG player near the viewport while maintaining a placeholder; a text-only list is available without JavaScript.
 - **Motion preference** combines OS reduced motion and the site's pause switch. WebGL loops and simulation timers stop off screen and in hidden tabs.

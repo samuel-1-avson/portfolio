@@ -1,10 +1,10 @@
 import Link from "next/link";
-import AskButton from "@/components/assistant/AskButton";
-import FieldBackdrop from "@/components/field/FieldBackdrop";
+import HeroField from "@/components/field/HeroField";
+import PageTransition from "@/components/motion/PageTransition";
 import SpatialShowcase from "@/components/three/SpatialShowcase";
-import { ArrowRight, ButtonLink, Container, DownloadIcon, SectionHeading, buttonClasses } from "@/components/ui/primitives";
+import { ArrowRight, ButtonLink, Container, SectionHeading } from "@/components/ui/primitives";
 import { ProjectRow } from "@/components/work/ProjectList";
-import { education, featuredProjects, formatDate, milestones, profile, projectsByRecency, recognition, statusLabels } from "@/content";
+import { education, featuredProjects, profile, projects, projectsByRecency, recognition, statusLabels } from "@/content";
 import { getSpatialModel } from "@/content/spatial";
 
 const showcase = featuredProjects.flatMap((project) => {
@@ -14,164 +14,77 @@ const showcase = featuredProjects.flatMap((project) => {
 
 export default function HomePage() {
   const moreWork = projectsByRecency.filter((project) => project.tier === "standard").slice(0, 5);
-  const award = recognition.find((item) => item.verified);
   const degree = education[0];
-  const recent = milestones.slice(0, 5);
+  const award = recognition.find((item) => item.verified);
+  const facts = [
+    { label: "Focus", value: "Payments, security, applied AI" },
+    { label: "Languages", value: "Rust, Go, TypeScript, Python" },
+    { label: "Degree", value: `${degree.degree}, ${degree.completed.slice(0, 4)}` },
+    ...(award ? [{ label: "Award", value: "One of 50 winners, Google DeepMind’s Gemini 3 hackathon" }] : []),
+  ];
 
   return (
-    <>
-      <section aria-labelledby="hero-title">
-        <Container className="grid items-center gap-9 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:grid-cols-[1.06fr_1fr] lg:gap-14 lg:py-24">
-          <div className="min-w-0">
-            <p className="label">{profile.role} <span aria-hidden="true">/</span> {profile.location}</p>
-            <h1 id="hero-title" className="hero-title mt-5 font-semibold sm:mt-7">
-              <span className="hero-line"><span>I build systems</span></span>{" "}
-              <span className="hero-line"><span>you can trust.</span></span>
+    <PageTransition>
+      <section aria-labelledby="hero-title" className="overflow-x-clip">
+        <Container className="grid items-center gap-2 pt-10 pb-14 sm:pt-14 lg:min-h-[min(calc(100svh-4rem),52rem)] lg:grid-cols-[1fr_1.05fr] lg:gap-0 lg:py-6">
+          <div className="relative z-10 min-w-0">
+            <h1 id="hero-title" className="hero-title font-semibold">
+              <span className="hero-line"><span>I build</span></span>{" "}
+              <span className="hero-line"><span>systems you</span></span>{" "}
+              <span className="hero-line"><span>can trust.</span></span>
             </h1>
-            <p className="mt-6 max-w-[38ch] text-lede text-muted">
-              I&apos;m {profile.shortName}. I build payment infrastructure, tools that protect developer secrets, and AI assistants that show their sources.
+            <p className="mt-6 max-w-[34ch] text-lede text-muted">
+              {profile.role} in {profile.location}, working on payments, security and AI.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2">
-              <ButtonLink href="#selected-work">
-                Selected work <ArrowRight className="rotate-90" />
-              </ButtonLink>
-              <ButtonLink href="/resume.pdf" variant="ghost" className="!px-1" download>
-                <DownloadIcon /> Download CV
-              </ButtonLink>
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <ButtonLink href="#selected-work">See the work</ButtonLink>
+              <a href="/resume.pdf" download className="group inline-flex min-h-11 items-center font-medium">
+                <span className="link">Download CV</span>
+              </a>
             </div>
           </div>
-          <FieldBackdrop variant="hero" className="no-print min-w-0" />
+          <HeroField className="no-print min-w-0 lg:-mr-10 xl:-mr-20" />
         </Container>
       </section>
 
-      {/* Selected work */}
-      <section id="selected-work" aria-labelledby="work-title" className="pb-20 sm:pb-28">
+      <section id="selected-work" aria-labelledby="work-title" className="py-16 sm:py-24">
         <Container>
-          <SectionHeading
-            id="work-title"
-            index="01"
-            eyebrow="Project index"
-            title="Selected work"
-            description="Five systems, shown as interactive models. Open a case study to see the architecture and how the system works."
-            action={
-              <Link href="/work" className="group inline-flex min-h-11 items-center gap-2 font-medium">
-                <span className="link">All projects</span> <ArrowRight />
-              </Link>
-            }
-          />
+          <SectionHeading id="work-title" title="Selected work" />
           <SpatialShowcase items={showcase} />
         </Container>
       </section>
 
-      {/* At a glance — for recruiters */}
-      <section aria-labelledby="glance-title" className="inverted py-20 sm:py-28">
+      <section aria-label="At a glance" className="py-8 sm:py-10">
         <Container>
-          <p className="label">02 · At a glance</p>
-          <h2 id="glance-title" className="mt-4 max-w-3xl text-title font-semibold">
-            The short version.
-          </h2>
-          <dl className="mt-12 grid gap-x-10 gap-y-8 border-t border-line pt-10 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <dt className="label">Focus</dt>
-              <dd className="mt-2">Payments and blockchain infrastructure, backend systems, security tooling and applied AI.</dd>
-            </div>
-            <div>
-              <dt className="label">Core stack</dt>
-              <dd className="mt-2">Rust, Go, TypeScript, Python · PostgreSQL, Redis · Next.js · Solana, EVM, Tron · Google Cloud, Terraform.</dd>
-            </div>
-            <div>
-              <dt className="label">Strongest evidence</dt>
-              <dd className="mt-2">
-                <Link href="/work/bitmomo" className="link">BitMomo</Link>, <Link href="/work/proxyhubb" className="link">ProxyHubb</Link>,{" "}
-                <Link href="/work/ciphervault" className="link">CipherVault</Link> and <Link href="/work/creg" className="link">CREG</Link>.
-              </dd>
-            </div>
-            <div>
-              <dt className="label">Education</dt>
-              <dd className="mt-2">
-                {degree.degree}, {degree.institution} ({formatDate(degree.completed)}){degree.standing ? ` · ${degree.standing}` : ""}.
-              </dd>
-            </div>
-            {award && (
-              <div>
-                <dt className="label">Recognition</dt>
-                <dd className="mt-2">{award.title.replace("Winner — ", "Winner, ")} ({award.issuer}).</dd>
+          <dl className="reveal grid gap-x-10 gap-y-7 border-y border-line py-9 sm:grid-cols-2 lg:grid-cols-4">
+            {facts.map((fact) => (
+              <div key={fact.label}>
+                <dt className="text-sm text-subtle">{fact.label}</dt>
+                <dd className="mt-1.5 max-w-[24ch] font-medium leading-snug">{fact.value}</dd>
               </div>
-            )}
-            <div>
-              <dt className="label">Availability</dt>
-              <dd className="mt-2">{profile.availability}. Remote-friendly from {profile.location}.</dd>
-            </div>
+            ))}
           </dl>
-          <div className="mt-12 flex flex-wrap gap-3">
-            <ButtonLink href="/resume">Read the résumé</ButtonLink>
-            <ButtonLink href={`mailto:${profile.email}`} variant="secondary">
-              Email Samuel
-            </ButtonLink>
-            <AskButton className={buttonClasses("ghost")} prompt="Which projects best show his backend and system architecture skills?">
-              Ask: best backend work? <ArrowRight />
-            </AskButton>
-          </div>
         </Container>
       </section>
 
-      {/* More work */}
-      <section aria-labelledby="more-title" className="py-20 sm:py-28">
+      <section aria-labelledby="more-title" className="pt-16 pb-24 sm:pt-24 sm:pb-32">
         <Container>
           <SectionHeading
             id="more-title"
-            index="03"
-            eyebrow="More work"
-            title="AI tools, platforms and experiments."
+            title="More work"
             action={
               <Link href="/work" className="group inline-flex min-h-11 items-center gap-2 font-medium">
-                <span className="link">Browse and filter</span> <ArrowRight />
+                <span className="link">All {projects.length} projects</span> <ArrowRight />
               </Link>
             }
           />
-          <ul className="mt-6 border-b border-line">
+          <ul className="border-b border-line">
             {moreWork.map((project) => (
               <ProjectRow key={project.slug} project={project} />
             ))}
           </ul>
         </Container>
       </section>
-
-      {/* Recent milestones */}
-      <section aria-labelledby="timeline-title" className="pb-24 sm:pb-32">
-        <Container>
-          <SectionHeading
-            id="timeline-title"
-            index="04"
-            eyebrow="Recently"
-            title="What changed lately."
-            action={
-              <Link href="/about#timeline" className="group inline-flex min-h-11 items-center gap-2 font-medium">
-                <span className="link">Full timeline</span> <ArrowRight />
-              </Link>
-            }
-          />
-          <ol className="mt-6">
-            {recent.map((item) => (
-              <li key={`${item.date}-${item.title}`} className="reveal grid gap-1 border-t border-line py-5 first:border-t-0 sm:grid-cols-12 sm:gap-6">
-                <time dateTime={item.date} className="font-mono text-sm text-subtle sm:col-span-2">
-                  {formatDate(item.date)}
-                </time>
-                <div className="sm:col-span-10">
-                  {item.href ? (
-                    <Link href={item.href} className="font-semibold hover:underline hover:underline-offset-4">
-                      {item.title}
-                    </Link>
-                  ) : (
-                    <p className="font-semibold">{item.title}</p>
-                  )}
-                  <p className="mt-1 text-muted">{item.detail}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Container>
-      </section>
-    </>
+    </PageTransition>
   );
 }

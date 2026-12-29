@@ -2,7 +2,8 @@
 // greetings and contact questions (no model call needed) and as the complete
 // fallback whenever the AI provider is unavailable.
 import { education, experience, profile, recognition, skillGroups } from "../../content/profile.ts";
-import { categoryLabels, projects, statusLabels } from "../../content/projects.ts";
+import { categoryLabels, statusLabels } from "../../content/labels.ts";
+import { projects } from "../../content/projects.ts";
 import type { Project } from "../../content/types.ts";
 import { findNamedProjects, matchCategories, recommendProjects, type RetrievedDocument } from "./retrieval.ts";
 

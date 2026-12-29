@@ -1,7 +1,7 @@
 // Chat orchestration, independent of HTTP so it can be unit-tested.
 // Produces a sequence of events that the route streams as NDJSON.
 import { profile } from "../../content/profile.ts";
-import { statusLabels } from "../../content/projects.ts";
+import { statusLabels } from "../../content/labels.ts";
 import type { Project } from "../../content/types.ts";
 import { detectIntent, isDeterministicIntent, portfolioAnswer, type Intent } from "./answers.ts";
 import type { EvidenceKind } from "./knowledge.ts";

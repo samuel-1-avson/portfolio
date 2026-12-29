@@ -153,6 +153,8 @@ export interface Profile {
   role: string;
   headline: string;
   intro: string;
+  /** What the About page shows. `about` is the longer version the assistant reads. */
+  bio: string[];
   about: string[];
   location: string;
   availability: string;

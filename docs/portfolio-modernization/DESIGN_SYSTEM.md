@@ -8,7 +8,8 @@ The portfolio uses a strict black-and-white identity. Hierarchy comes from type 
 2. **Black and white only.** White page, black ink, black bands with white ink. Neutral greys support secondary text, hairlines and faint hover or drafting marks.
 3. **One accent: inversion.** Emphasis is a filled black button, a black band, or an underline. No green, gradients, glow, glass or neon.
 4. **Content is visible without JavaScript or motion.** Animation only enhances; the page is complete with every animation disabled.
-5. **Monospace is metadata.** Geist Mono marks labels, indices, dates and status — never paragraphs.
+5. **Say it once, briefly.** A page shows the headline, the status and one sentence. Anything longer opens in place (`Disclosure`) or lives on the case study.
+6. **Monospace is for drawings.** Geist Mono sets the simulation labels and the résumé's section titles and dates. Everything else is Geist Sans.
 
 ## Tokens
 
@@ -33,48 +34,53 @@ All text tokens pass WCAG 2.2 AA for normal-size text in both themes.
 
 | Role | Family | Size | Notes |
 | --- | --- | --- | --- |
-| Display (`text-display`) | Geist Sans 600 | `clamp(2.55rem, 1.35rem + 5vw, 5.25rem)` | line-height 1.01, tracking −0.042em, `text-wrap: balance` |
+| Hero (`.hero-title`) | Geist Sans 600 | `clamp(3.3rem, 2rem + 4.9vw, 5.9rem)` | line-height 0.94, tracking −0.06em |
+| Footer (`.footer-title`) | Geist Sans 600 | `clamp(4rem, 1.2rem + 11.5vw, 10rem)` | line-height 0.86, tracking −0.055em |
+| Display (`text-display`) | Geist Sans 600 | `clamp(2.9rem, 1.5rem + 5.4vw, 5.75rem)` | line-height 0.98, tracking −0.05em, `text-wrap: balance` |
 | Title (`text-title`) | Geist Sans 600 | `clamp(1.9rem, 1.3rem + 2.4vw, 3.1rem)` | section titles |
 | Lede (`text-lede`) | Geist Sans 400 | `clamp(1.12rem, …, 1.35rem)` | introductions |
 | Body | Geist Sans 400 | 17px / 1.65 | `text-wrap: pretty`, max ~68ch (`.prose-body`) |
-| Label (`.label`) | Geist Mono 400 | 12px, uppercase, 0.085em | eyebrows, metadata, indices |
-| Tag | Geist Mono 400 | 11.5px | technologies |
+| Metadata | Geist Sans 400 | 12–14px, `--subtle` | captions, status, dates |
 
-Fonts are self-hosted through the `geist` package (`next/font/local`), so builds do not depend on Google Fonts and there is no third-party font request. Only Geist Sans is preloaded; Geist Mono sets small labels and loads after the first screen's main content ([`src/app/fonts.ts`](../../src/app/fonts.ts)).
+Fonts are self-hosted through the `geist` package (`next/font/local`), so builds do not depend on Google Fonts and there is no third-party font request. Only Geist Sans is preloaded; Geist Mono loads after the first screen's main content ([`src/app/fonts.ts`](../../src/app/fonts.ts)).
 
 ## Layout and spacing
 
 - Container: `max-w-6xl` with a 16px gutter on phones, 24px on tablets, 32px on desktop.
 - Grid: 12 columns on large screens. Case studies use a 3/9 split (section label / content). The home hero pairs the introduction with a field study; featured work pairs a project selector with a single gallery stage.
 - Vertical rhythm: sections are separated by `py-20` (80px) on mobile and `py-28` (112px) on desktop.
-- Every section opens with a **numbered rule**: a 1px black rule, a monospace index (`01`), an uppercase label and a large title.
+- Sections are separated by space and a plain heading. Hairlines divide rows inside a list, not sections, and there are no numbered indices or boxes inside boxes.
 - Touch targets are at least 44×44px (`min-h-11`, `size-11`).
 
 ## Components
 
 | Component | File | Notes |
 | --- | --- | --- |
-| `Container`, `SectionHeading`, `Eyebrow` | `ui/primitives.tsx` | Layout and numbered headings |
+| `Container`, `SectionHeading` | `ui/primitives.tsx` | Layout and section headings, with an optional link on the right |
+| `Disclosure` | `ui/primitives.tsx` | Native `<details>` row that opens in place; closed rows still print |
 | `ButtonLink` / `buttonClasses` | `ui/primitives.tsx` | `primary` (filled), `secondary` (outlined, inverts on hover), `ghost` |
-| `Tag`, `TagList` | `ui/primitives.tsx` | Technology chips; `max` collapses the rest into `+n` |
 | `StatusLabel` | `ui/primitives.tsx` | Square marker: filled for live/released, outlined for everything else; status text is always present |
 | `ExternalLink`, arrows | `ui/primitives.tsx` | External links announce "(opens in a new tab)" |
-| `FeaturedProjectRow`, `ProjectRow` | `work/ProjectList.tsx` | Editorial rows for case studies and compact rows for the index |
+| `FeaturedCard`, `ProjectRow` | `work/ProjectList.tsx` | Artwork cards for case studies and one-line rows for the index |
 | `ProjectExplorer` | `work/ProjectExplorer.tsx` | Category toggle buttons (`aria-pressed`), search, archive disclosure |
-| `ArchitectureDiagram`, `FlowSteps` | `work/ArchitectureDiagram.tsx` | Diagrams as semantic HTML lists — readable by screen readers and printable |
-| `SiteHeader` | `site/SiteHeader.tsx` | Sticky, translucent header; active-route underline; mobile disclosure menu |
-| `SiteFooter` | `site/SiteFooter.tsx` | Inverted contact band on every page (`#contact`) |
+| `ArchitectureDiagram`, `FlowSteps` | `work/ArchitectureDiagram.tsx` | Layers as rows of text with hairlines, and a numbered request flow — readable by screen readers and printable |
+| `SiteHeader` | `site/SiteHeader.tsx` | Sticky solid header; active-route underline; mobile disclosure menu |
+| `SiteFooter` | `site/SiteFooter.tsx` | Inverted contact band on every page (`#contact`): “Let’s talk.”, the email address, availability and the dot landscape |
 | `AssistantPanel` | `assistant/AssistantPanel.tsx` | Native modal `<dialog>` side sheet |
-| `FieldBackdrop` | `field/FieldBackdrop.tsx`, `field/field-scene.ts` | The 3D dot field (three.js) — see below |
+| `HeroField`, `HorizonField` | `field/HeroField.tsx`, `field/HorizonField.tsx` | The hero sculpture and the footer landscape (three.js) — see below |
+| `SystemSculpture`, `SpatialShowcase` | `three/SystemSculpture.tsx`, `three/SpatialShowcase.tsx` | One project model; the home-page selector that swaps between five |
+| `Poster` | `three/Poster.tsx` | The still behind every canvas, one drawing per theme |
+| `PageTransition` | `motion/PageTransition.tsx` | Page-to-page transitions — see Motion |
 | `Simulation` | `simulations/Simulation.tsx`, `simulations/stages/*` | Animated project simulations — see below |
 | `MotionToggle` | `motion/MotionToggle.tsx`, `motion/motion.ts` | Site-wide "Pause animations" control |
 
 ## Spatial artwork
 
-- **Field studies.** The home hero can morph a single halftone point cloud between a twisted torus, an orbital sphere and a terrain. Drag to orbit the sculptures or tap terrain for a ripple. The footer echoes the terrain as a still.
-- **Selected work.** Five abstract models illustrate the featured systems. Switching projects swaps the model in a single canvas; architecture details and real project status remain in text beside it. These models are illustrations, not live product data.
-- **Progressive loading.** Each canvas begins with a transparent WebP rendered from the same scene. The poster takes its ink colour from the current theme. Load the live scene only near the viewport after interaction, and skip it on Save-Data, reduced motion, the site-wide pause setting, or browsers without WebGL. Unavailable or lost graphics contexts leave a usable poster; the shape and project selectors still work.
-- **Frame budget.** Both canvases cap pixel ratio and stop animation off-screen or in a hidden tab. Only the hero and the selected-work plate render in WebGL; the footer uses its static poster.
+- **Hero.** One halftone point cloud morphs between a knot, a ringed sphere (“Orbit”) and a terrain. The size of each dot is the shading: more ink in shadow on white, more light on lit faces on black. Drag to turn it, or tap the terrain for a ripple.
+- **Footer.** A wide dot landscape rolls under “Let’s talk.” and lifts towards the pointer.
+- **Project models.** Five abstract models illustrate the featured systems, drawn with solid faces, ink edges and halftone shade. On the home page one canvas takes a model apart and builds the next; each case study opens with its own. Every caption says “Illustrative model”: they are not live product data. Captions sit on their own row below the canvas, never over it.
+- **Progressive loading.** Each canvas begins with a transparent WebP rendered from the same scene, one for white and one for black (`name.webp`, `name-dark.webp`). After changing a scene, regenerate them with `node scripts/capture-art.mjs http://localhost:3101` while the site is running. Load the live scene only near the viewport after interaction, and skip it on Save-Data, reduced motion, the site-wide pause setting, or browsers without WebGL. Unavailable or lost graphics contexts leave a usable poster; the shape and project selectors still work.
+- **Frame budget.** Every canvas shares one lifecycle (`three/stage.ts`, `three/useVisualScene.ts`): it caps the pixel ratio and stops off-screen or in a hidden tab.
 
 ## Project simulations
 
@@ -82,23 +88,27 @@ Each featured project has a short, looping simulation of how it works — an inv
 
 - **Drawn in ink and paper only.** 480×300 SVGs using the same two colours, 1px strokes and Geist Mono labels as the rest of the site. Hatching (not grey) marks a second category.
 - **Driven by steps, not timelines.** A simulation is a list of steps (copy in `src/content/simulations.ts`); the drawing is a pure function of the current step and CSS transitions do the tweening. With motion off it simply jumps between states.
-- **Two sizes.** On the Work page each case-study row shows a compact, decorative preview (hidden from assistive technology). On the case-study page the full version adds the step title and explanation, clickable step markers and Play/Pause, Previous and Next buttons.
+- **On the case study only.** The player shows the drawing with the step title and explanation, clickable step markers and Play/Pause, Previous and Next buttons.
 - **Plays only while on screen** (IntersectionObserver), and stops when the visitor pauses motion or prefers reduced motion; stepping by hand always works.
-- **Loaded on demand.** `LazySimulation` reserves the simulation's box and mounts the player (a separate chunk) only when it is within 300px of the viewport, so a page listing five simulations does not pay for them at load.
+- **Loaded on demand.** `LazySimulation` reserves the simulation's box and mounts the player (a separate chunk) only when it is within 300px of the viewport.
 - **Honest.** Every simulation carries a caption stating it is illustrative, and repeats the project's real status where it matters (for example, all five CREG testnet validators are run by the maintainer; ProxyHubb is offline while version 2 is built).
 
 ## Motion
 
 | Interaction | Implementation | Duration |
 | --- | --- | --- |
-| Page entrance | Transform-only settle on route changes; case studies also animate between slugs | 485ms |
-| Hero headline | Two masked lines enter in sequence | 680ms, 75ms stagger |
-| Section reveals | CSS scroll timelines where supported; keyboard focus always reveals content | entry 0–28% |
-| Navigation | Active route underline, scroll progress and a disclosure menu on narrow screens | 180–300ms |
+| Page change | React `ViewTransition` around each page: the old page leaves quickly, the new one settles in. Links into a case study move forward, the back link moves back | 160–200ms out, 460–560ms in |
+| Project into its case study | The model and the title are shared elements (`model-{slug}`, `title-{slug}`) that travel between the two pages. The title inverts while it crosses the black stage | 620ms |
+| Hero headline | Three masked lines rise in sequence | 900ms, 80ms stagger |
+| Scroll | CSS scroll timelines where supported: the hero sculpture steps back, artwork opens up, rows rise. Text moves but never fades, so it stays readable wherever the page rests | tied to scroll |
+| Rows that open | Native `<details>` with an animated height; plus turns to minus | 420ms |
+| Press | Buttons scale to 0.97 | 160ms |
+| Hover | Underlines, arrows and small shifts, only with a real pointer | 200–420ms |
 | Theme | Circular reveal when native view transitions are available; instant toggle otherwise | 440ms |
-| Assistant | Native modal slides in with a backdrop fade | 420ms |
-| 3D field | GPU morph between three shapes | 950ms |
+| Assistant | Native modal slides in and back out the same way, with a backdrop fade | 420ms |
 | Simulations | Step progress, active data packets and paced transitions | 2.4s per step; 3.8s on the last |
+
+Transition names must be unique on a page. The browser's own back and forward buttons do not animate, because React does not start a transition for them. Browsers without view transitions change page instantly.
 
 **Pause control.** The header's Pause animations button (in the mobile menu on phones) stores the visitor's choice and applies it before the next first paint. It and the system reduced-motion setting suppress animation. Artwork uses stills, simulation autoplay stops, and manual step buttons remain usable.
 

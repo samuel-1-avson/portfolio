@@ -64,9 +64,9 @@ Acceptance: Lighthouse SEO and best practices 100 on measured pages; mobile perf
 ### M7 — December 2026 refresh · Done, not yet merged or deployed
 
 - Project facts, statuses, milestones, résumé and assistant re-checked against the repositories on 29 December 2026; Algo Pal added as a case study.
-- 3D field studies, project models and simulations reviewed and kept; hero stills re-encoded at about half the size.
+- 3D artwork redrawn, page transitions added, footer redesigned and visible text cut by 38–74% per page, with the detail kept in rows that open.
 
-Acceptance: `npm run check` passes; links checked; assistant describes ProxyHubb as offline. ✔ — Mobile Lighthouse performance is just under 90 on some pages; see the [final report](FINAL_MODERNIZATION_REPORT.md#december-2026-update).
+Acceptance: `npm run check` passes; links checked; assistant describes ProxyHubb as offline. ✔ — Mobile Lighthouse performance is 90 or more on all six measured pages; see the [final report](FINAL_MODERNIZATION_REPORT.md#december-2026-update).
 
 ## Next steps (prioritised)
 

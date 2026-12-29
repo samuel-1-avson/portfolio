@@ -9,6 +9,10 @@ export const profile: Profile = {
   headline: "Engineering trustworthy systems for payments, security and AI.",
   intro:
     "I build backend-heavy products end to end — Rust and Go services, on-chain settlement, encrypted storage and AI assistants grounded in real data. Recent work includes a crypto payment platform for Ghanaian merchants, a Solana-settled proxy marketplace and a client-side encrypted secrets vault.",
+  bio: [
+    "I studied Computer Science and Engineering in Tarkwa and graduated in November 2025. I build complete systems, usually alone or in very small teams: they move money, protect secrets and decide which software can be trusted.",
+    "I describe projects by what they do today. Testnet is testnet, and a prototype is a prototype.",
+  ],
   about: [
     "I studied Computer Science and Engineering at the University of Mines and Technology in Tarkwa, graduating in November 2025 with Second Class Upper standing. Most of my work since has been building complete systems — usually alone or in very small teams — where correctness matters more than polish: moving money, protecting secrets and deciding which software can be trusted.",
     "BitMomo, my current focus, is a crypto payment platform for Ghanaian merchants with Rust services, four web apps, published SDKs and a cloud testnet deployment. Alongside it I built CipherVault, an encrypted backup and recovery tool for developer secrets; CREG, a package registry where publishing is decided by validator consensus; and ProxyHubb, a proxy marketplace settled through Solana escrow that I am now rebuilding. The newest is Algo Pal, a terminal workbench for quantitative research and paper trading.",

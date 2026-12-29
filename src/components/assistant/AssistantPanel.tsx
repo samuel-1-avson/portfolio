@@ -9,8 +9,6 @@ const MAX_STORED = 24;
 
 const SUGGESTIONS = [
   "What are his most recent projects?",
-  "Tell me about BitMomo.",
-  "Which projects involve blockchain?",
   "What has he built with AI?",
   "Which project best shows his system architecture skills?",
   "How can I contact him?",
@@ -79,7 +77,7 @@ function AssistantMessage({ message, onRetry }: { message: Message; onRetry: () 
   const streaming = message.status === "pending" || message.status === "streaming";
   return (
     <div className="space-y-4">
-      <p className="label">Assistant</p>
+      <p className="text-sm text-subtle">Assistant</p>
       {message.status === "pending" && !message.text ? (
         <p className="flex items-center gap-2 text-muted">
           <span aria-hidden="true" className="caret inline-block size-2 bg-fg" />
@@ -98,7 +96,7 @@ function AssistantMessage({ message, onRetry }: { message: Message; onRetry: () 
 
       {!streaming && message.projects && message.projects.length > 0 && (
         <div>
-          <p className="label mb-2">Related work</p>
+          <p className="mb-2 text-sm text-subtle">Related work</p>
           <ul className="divide-y divide-line border-y border-line">
             {message.projects.map((project) => (
               <li key={project.slug}>
@@ -107,7 +105,7 @@ function AssistantMessage({ message, onRetry }: { message: Message; onRetry: () 
                     <span className="block font-medium">{project.name}</span>
                     <span className="mt-0.5 block text-sm text-muted">{project.tagline}</span>
                   </span>
-                  <span className="mt-1 shrink-0 font-mono text-[0.7rem] uppercase tracking-[0.08em] text-subtle">{project.status}</span>
+                  <span className="mt-0.5 shrink-0 text-sm text-subtle">{project.status}</span>
                 </Link>
               </li>
             ))}
@@ -355,9 +353,8 @@ export default function AssistantPanel({ open, onClose, request, onRequestHandle
         <div ref={listRef} className="scroll-area flex-1 overflow-y-auto px-5 py-6" role="log" aria-label="Conversation" aria-busy={busy}>
           {messages.length === 0 ? (
             <div>
-              <p className="text-lede">Ask about Samuel&apos;s projects, how they&apos;re built, his experience or how to reach him.</p>
-              <p className="label mt-8 mb-3">Try asking</p>
-              <ul className="divide-y divide-line border-y border-line">
+              <p className="text-title font-semibold">What would you like to know?</p>
+              <ul className="mt-8 divide-y divide-line border-y border-line">
                 {SUGGESTIONS.map((suggestion) => (
                   <li key={suggestion}>
                     <button type="button" onClick={() => void send(suggestion)} className="group flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left">
@@ -374,7 +371,7 @@ export default function AssistantPanel({ open, onClose, request, onRequestHandle
                 <li key={message.id}>
                   {message.role === "user" ? (
                     <div className="border-l-2 border-fg pl-4">
-                      <p className="label mb-1">You</p>
+                      <p className="mb-1 text-sm text-subtle">You</p>
                       <p className="whitespace-pre-wrap">{message.text}</p>
                     </div>
                   ) : (
@@ -416,7 +413,7 @@ export default function AssistantPanel({ open, onClose, request, onRequestHandle
               </button>
             )}
           </div>
-          <p className="mt-2 text-xs text-subtle">Enter to send · Shift+Enter for a new line · Esc to close. Questions go to Google Gemini to draft answers; this site does not store them.</p>
+          <p className="mt-2 text-xs text-subtle">Questions go to Google Gemini to draft answers; this site does not store them.</p>
         </form>
       </div>
     </dialog>

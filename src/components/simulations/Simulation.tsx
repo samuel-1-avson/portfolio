@@ -12,17 +12,11 @@ type Props = {
   slug: string;
   name: string;
   spec: SimulationSpec;
-  /** Decorative preview: no controls, hidden from assistive technology. */
-  compact?: boolean;
 };
 
 function subscribeVisibility(update: () => void) {
   document.addEventListener("visibilitychange", update);
   return () => document.removeEventListener("visibilitychange", update);
-}
-
-function pad(value: number) {
-  return String(value).padStart(2, "0");
 }
 
 /**
@@ -31,7 +25,7 @@ function pad(value: number) {
  * Auto-play stops when the visitor pauses motion site-wide or prefers reduced
  * motion — the steps can still be walked through by hand.
  */
-export default function Simulation({ slug, name, spec, compact = false }: Props) {
+export default function Simulation({ slug, name, spec }: Props) {
   const Stage = stages[slug];
   const ref = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
@@ -62,37 +56,23 @@ export default function Simulation({ slug, name, spec, compact = false }: Props)
 
   if (!Stage) return null;
 
-  if (compact) {
-    return (
-      <div ref={ref} aria-hidden="true" className={`frame-ticks border border-line bg-bg p-3 sm:p-4 ${running ? "" : "sim-paused"}`}>
-        <div className="draft-grid"><Stage step={step} /></div>
-        <p className="mt-2 flex items-baseline justify-between gap-3 font-mono text-[0.68rem] uppercase tracking-[0.08em] text-subtle">
-          <span key={step} className="sim-step-in text-fg">
-            {pad(step + 1)} — {current.title}
-          </span>
-          <span>Simulation</span>
-        </p>
-      </div>
-    );
-  }
-
   const go = (target: number) => {
     setChoice(false);
     setStep((target + count) % count);
   };
 
   return (
-    <figure className="frame-ticks border border-line-strong">
+    <figure className="border border-line">
       <div ref={ref} className={`grid lg:grid-cols-[minmax(0,1fr)_17rem] ${running ? "" : "sim-paused"}`}>
-        <div className="draft-grid flex items-center p-4 sm:p-8" role="img" aria-label={`${name} — ${spec.title}. Step ${step + 1} of ${count}: ${current.title}. ${current.detail}`}>
+        <div className="flex items-center p-4 sm:p-8" role="img" aria-label={`${name} — ${spec.title}. Step ${step + 1} of ${count}: ${current.title}. ${current.detail}`}>
           <div className="mx-auto w-full max-w-[44rem]">
             <Stage step={step} />
           </div>
         </div>
 
         <div className="flex flex-col border-t border-line p-5 lg:border-l lg:border-t-0">
-          <p className="label">
-            Step {pad(step + 1)} / {pad(count)}
+          <p className="text-sm text-subtle">
+            {step + 1} of {count}
           </p>
           <div aria-live={playing ? "off" : "polite"} aria-atomic="true" className="mt-3 min-h-[7.5rem] lg:min-h-[9.5rem]">
             <div key={step} className="sim-step-in">

@@ -2,7 +2,8 @@
 // renders. Nothing else is indexed: no private repository content, no
 // unverified recognition, no phone number.
 import { education, experience, milestones, profile, recognition, skillGroups } from "../../content/profile.ts";
-import { categoryLabels, projects, statusLabels } from "../../content/projects.ts";
+import { categoryLabels, statusLabels } from "../../content/labels.ts";
+import { projects } from "../../content/projects.ts";
 import type { Project } from "../../content/types.ts";
 
 export type EvidenceKind = "profile" | "project" | "experience" | "education" | "skills" | "recognition" | "timeline";

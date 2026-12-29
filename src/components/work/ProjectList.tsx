@@ -1,64 +1,58 @@
 import Link from "next/link";
-import Simulation from "@/components/simulations/LazySimulation";
-import { ArrowRight, StatusLabel, TagList } from "@/components/ui/primitives";
-import { categoryLabels, formatDate, getLastActivity, statusLabels, type Project } from "@/content";
-import { getSimulation } from "@/content/simulations";
+import { ViewTransition } from "react";
+import Poster from "@/components/three/Poster";
+import { ArrowRight } from "@/components/ui/primitives";
+import { categoryLabels, statusLabels } from "@/content/labels";
+import type { Project } from "@/content/types";
 
-/** Large editorial row for featured work: the story on the left, a live simulation of how it works on the right. */
-export function FeaturedProjectRow({ project, index }: { project: Project; index: number }) {
-  const simulation = getSimulation(project.slug);
+/** What a one-line row needs. Kept small because the index sends it to the browser. */
+export type ProjectSummary = Pick<Project, "slug" | "name" | "tier" | "status" | "categories">;
+
+/** A featured project: its model, its name and one sentence. */
+export function FeaturedCard({ project, wide = false }: { project: Project; wide?: boolean }) {
   return (
-    <li className="reveal border-t border-line first:border-t-0">
-      <Link href={`/work/${project.slug}`} className="group grid items-center gap-8 py-12 lg:grid-cols-12 lg:gap-12 lg:py-16">
-        <div className="lg:col-span-5">
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-sm text-subtle">{String(index + 1).padStart(2, "0")}</span>
-            <StatusLabel status={project.status} label={statusLabels[project.status]} note={project.statusNote} />
+    <li className={wide ? "md:col-span-2" : undefined}>
+      <Link href={`/work/${project.slug}`} transitionTypes={["nav-forward"]} className="card group block">
+        <ViewTransition name={`model-${project.slug}`} share="morph" default="none">
+          <div className={`unfold inverted field ${wide ? "aspect-[4/3] sm:aspect-[2.1]" : "aspect-[4/3]"}`}>
+            <div className="card-art absolute inset-0">
+              <Poster name={project.slug} inverted priority={wide} />
+            </div>
           </div>
-          <h3 className="mt-5 text-[clamp(1.7rem,1.25rem+1.7vw,2.5rem)] font-semibold leading-tight tracking-[-0.025em]">
-            <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_2px] bg-left-bottom bg-no-repeat pb-1 transition-[background-size] duration-500 ease-[var(--ease-out-expo)] group-hover:bg-[length:100%_2px]">
-              {project.name}
-            </span>
-          </h3>
-          <p className="mt-3 text-lg text-muted">{project.tagline}</p>
-          <p className="mt-5 text-sm text-muted">{project.statusNote}</p>
-          <p className="label mt-5">{project.categories.map((category) => categoryLabels[category]).join(" · ")}</p>
-          <div className="mt-3">
-            <TagList items={project.stack} max={5} label={`${project.name} technologies`} />
-          </div>
-          <span className="mt-7 inline-flex items-center gap-2 text-[0.95rem] font-medium">
-            Read the case study <ArrowRight />
-          </span>
+        </ViewTransition>
+        <div className="mt-5 flex items-baseline justify-between gap-4">
+          <h2 className="text-[clamp(1.45rem,1.2rem+0.9vw,2rem)] font-semibold leading-tight tracking-tight">
+            <ViewTransition name={`title-${project.slug}`} share="text-morph" default="none">
+              <span className="inline-block">{project.name}</span>
+            </ViewTransition>
+          </h2>
+          <span className="shrink-0 text-sm text-subtle">{statusLabels[project.status]}</span>
         </div>
-        {simulation && (
-          <div className="lg:col-span-7">
-            <Simulation slug={project.slug} name={project.name} spec={simulation} compact />
-          </div>
-        )}
+        <p className="mt-1.5 max-w-[52ch] text-muted">{project.tagline}</p>
       </Link>
     </li>
   );
 }
 
-/** Compact row used in lists of standard and archived work. */
-export function ProjectRow({ project }: { project: Project }) {
+/** One line per project. `morph` is off where the same project is also on the page as a card. */
+export function ProjectRow({ project, morph = true }: { project: ProjectSummary; morph?: boolean }) {
   return (
-    <li className="border-t border-line">
-      <Link href={`/work/${project.slug}`} className="group grid gap-2 py-5 sm:grid-cols-12 sm:items-baseline sm:gap-6">
-        <div className="sm:col-span-5">
-          <h3 className="font-semibold">
-            <span className="group-hover:underline group-hover:underline-offset-4">{project.name}</span>
-          </h3>
-          <p className="mt-1 text-[0.95rem] text-muted">{project.tagline}</p>
-        </div>
-        <p className="label sm:col-span-3">{project.categories.slice(0, 2).map((category) => categoryLabels[category]).join(" · ")}</p>
-        <div className="flex items-center justify-between gap-4 sm:col-span-4">
-          <StatusLabel status={project.status} label={statusLabels[project.status]} note={project.statusNote} />
-          <span className="flex items-center gap-2 font-mono text-xs text-subtle">
-            {formatDate(getLastActivity(project).slice(0, 7))}
-            <ArrowRight className="text-fg" />
-          </span>
-        </div>
+    <li className="reveal border-t border-line">
+      <Link
+        href={`/work/${project.slug}`}
+        transitionTypes={["nav-forward"]}
+        className="project-row group grid min-h-16 grid-cols-[1fr_auto] items-center gap-x-6 py-4 sm:grid-cols-[1.5fr_1fr_auto]"
+      >
+        <h3 className="text-lg font-medium leading-snug tracking-tight sm:text-xl">
+          <ViewTransition name={morph ? `title-${project.slug}` : undefined} share="text-morph" default="none">
+            <span className="project-name inline-block">{project.name}</span>
+          </ViewTransition>
+        </h3>
+        <p className="hidden text-[0.95rem] text-subtle sm:block">{project.categories.slice(0, 2).map((category) => categoryLabels[category]).join(", ")}</p>
+        <p className="flex items-center justify-end gap-4 text-[0.95rem] text-muted sm:min-w-40">
+          {statusLabels[project.status]}
+          <ArrowRight className="text-fg max-sm:hidden" />
+        </p>
       </Link>
     </li>
   );

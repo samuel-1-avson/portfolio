@@ -17,6 +17,7 @@ const WAKE_EVENTS = ["pointermove", "pointerdown", "keydown", "scroll"] as const
 export function useVisualScene<Selection, Handle extends SceneHandle>(
   initial: Selection,
   load: () => Promise<SceneFactory<Selection, Handle>>,
+  antialias = false,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -44,7 +45,7 @@ export function useVisualScene<Selection, Handle extends SceneHandle>(
       try {
         const create = await load();
         if (cancelled || !near || document.hidden || !isMotionEnabled()) return;
-        const context = canvas.getContext("webgl2", { alpha: true, antialias: false, powerPreference: "low-power" });
+        const context = canvas.getContext("webgl2", { alpha: true, antialias, powerPreference: "low-power" });
         if (!context) {
           unavailable = true;
           return;
@@ -93,12 +94,13 @@ export function useVisualScene<Selection, Handle extends SceneHandle>(
       handleRef.current?.dispose();
       handleRef.current = null;
     };
-  }, [load]);
+  }, [load, antialias]);
 
   useEffect(() => {
     handleRef.current?.setMotion(motion);
     if (motion) recheckRef.current?.();
   }, [motion]);
 
-  return { hostRef, canvasRef, handleRef, selectionRef, live: ready && motion };
+  // Pausing freezes the canvas on its last frame; only a missing canvas shows the poster.
+  return { hostRef, canvasRef, handleRef, selectionRef, ready, live: ready && motion };
 }

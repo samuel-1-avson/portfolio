@@ -1,87 +1,81 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowRight, ArrowUpRight, ButtonLink } from "@/components/ui/primitives";
+import { useState, ViewTransition } from "react";
+import { ArrowRight, ArrowUpRight } from "@/components/ui/primitives";
 import type { SystemSlug } from "@/content/spatial";
 import SystemSculpture from "./SystemSculpture";
-import type { SculptureHandle } from "./system-scenes";
-import { useVisualScene } from "./useVisualScene";
 
 type ShowcaseItem = {
   slug: SystemSlug;
   name: string;
   tagline: string;
   title: string;
-  detail: string;
   statusLabel: string;
 };
 
-async function loadSculpture() {
-  const { createSystemSculpture } = await import("./system-scenes");
-  return (canvas: HTMLCanvasElement, host: HTMLDivElement, context: WebGL2RenderingContext, slug: SystemSlug): SculptureHandle =>
-    createSystemSculpture(canvas, host, { slug, motion: true, context });
-}
-
+/** Pick a project on one side, turn its model over on the other. */
 export default function SpatialShowcase({ items }: { items: ShowcaseItem[] }) {
   const [index, setIndex] = useState(0);
   const active = items[index];
-  const { hostRef, canvasRef, handleRef, selectionRef, live } = useVisualScene<SystemSlug, SculptureHandle>(active.slug, loadSculpture);
 
   return (
-    <div className="mt-8 grid gap-6 md:grid-cols-[0.72fr_1fr] lg:mt-11 lg:grid-cols-[0.7fr_1fr] lg:gap-12">
-      <div className="flex flex-col">
-        <ol className="project-switcher border-t border-line" aria-label="Choose a featured project">
-          {items.map((item, position) => (
+    <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-[0.82fr_1fr] lg:gap-14">
+      <ol className="project-switcher order-2 md:order-1" aria-label="Featured projects">
+        {items.map((item, position) => {
+          const open = index === position;
+          return (
+            <li key={item.slug} data-open={open || undefined} className="showcase-item border-t border-line last:border-b">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={`showcase-${item.slug}`}
+                  onClick={() => setIndex(position)}
+                  className="showcase-button flex min-h-14 w-full items-center justify-between gap-4 text-left lg:min-h-[4.25rem]"
+                >
+                  <ViewTransition name={open ? `title-${item.slug}` : undefined} share="text-morph" default="none">
+                    <span className="showcase-name text-[1.35rem] font-semibold tracking-tight lg:text-[1.7rem]">{item.name}</span>
+                  </ViewTransition>
+                  <span className="shrink-0 text-sm text-subtle">{item.statusLabel}</span>
+                </button>
+              </h3>
+              <div id={`showcase-${item.slug}`} className="showcase-panel" inert={!open}>
+                <div className="min-h-0 overflow-hidden">
+                  <p className="max-w-[44ch] text-muted">{item.tagline}</p>
+                  <Link href={`/work/${item.slug}`} transitionTypes={["nav-forward"]} className="group mt-1 mb-4 inline-flex min-h-11 items-center gap-2 font-medium">
+                    <span className="link">
+                      Case study<span className="sr-only">: {item.name}</span>
+                    </span>
+                    <ArrowRight />
+                  </Link>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <noscript>
+        <ul className="border-t border-line" aria-label="Featured case studies">
+          {items.map((item) => (
             <li key={item.slug} className="border-b border-line">
-              <button
-                type="button"
-                aria-pressed={index === position}
-                aria-controls="featured-model"
-                onClick={() => {
-                  setIndex(position);
-                  selectionRef.current = item.slug;
-                  handleRef.current?.setSystem(item.slug);
-                }}
-                className="work-selector group flex min-h-12 w-full items-center gap-3 px-3 text-left sm:px-4 md:min-h-16"
-              >
-                <span aria-hidden="true" className="selector-index font-mono text-xs">0{position + 1}</span>
-                <span className="min-w-0 flex-1 font-medium tracking-tight sm:text-lg">{item.name}</span>
-                <span className="selector-status text-right font-mono text-[0.65rem] uppercase tracking-wider">{item.statusLabel}</span>
-                <ArrowRight className="selector-arrow size-3.5 shrink-0" />
-              </button>
+              <Link href={`/work/${item.slug}`} className="group flex min-h-14 items-center justify-between">
+                {item.name} <ArrowUpRight />
+              </Link>
             </li>
           ))}
-        </ol>
-        <noscript>
-          <ul className="border-t border-line" aria-label="Featured case studies">
-            {items.map((item) => (
-              <li key={item.slug} className="border-b border-line">
-                <Link href={`/work/${item.slug}`} className="group flex min-h-11 items-center justify-between px-3">
-                  {item.name} <ArrowUpRight />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </noscript>
-      </div>
+        </ul>
+      </noscript>
 
-      <figure id="featured-model" className="frame-ticks inverted min-w-0 border border-line">
-        <div className="flex min-h-11 items-center justify-between gap-2 border-b border-line px-4 sm:px-5">
-          <span className="label text-fg">{active.title}</span>
-          <span className="label">{live ? "Drag to turn" : "Model study"}</span>
-        </div>
-        <SystemSculpture slug={active.slug} title={active.title} live={live} hostRef={hostRef} canvasRef={canvasRef} />
-        <figcaption className="border-t border-line px-4 py-4 sm:px-5 sm:py-5">
-          <div key={active.slug} className="sim-step-in">
-            <p className="text-sm leading-relaxed text-muted">{active.tagline}</p>
-            <p className="mt-1 text-xs text-subtle">{active.detail} Illustrative model.</p>
-            <ButtonLink href={`/work/${active.slug}`} variant="ghost" className="mt-2 !px-0">
-              Read the {active.name} case study <ArrowUpRight />
-            </ButtonLink>
-          </div>
-        </figcaption>
-      </figure>
+      <ViewTransition name={`model-${active.slug}`} share="morph" default="none">
+        <figure className="unfold inverted order-1 min-w-0 md:order-2 md:self-start">
+          <SystemSculpture slug={active.slug} title={active.title} className="stage-home" />
+          <figcaption className="flex justify-between gap-4 px-4 pb-4 text-xs text-subtle sm:px-5 sm:pb-5">
+            <span>{active.title}</span>
+            <span>Illustrative model</span>
+          </figcaption>
+        </figure>
+      </ViewTransition>
     </div>
   );
 }

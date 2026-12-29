@@ -8,6 +8,13 @@ import { resumeProjects } from "./resume.ts";
 import { simulations } from "./simulations.ts";
 import { validateContent } from "./validate.ts";
 
+/** Every canvas has two stills: ink on paper, and light on dark. */
+function assertStill(name: string) {
+  for (const suffix of ["", "-dark"]) {
+    assert.ok(existsSync(new URL(`../../public/art/${name}${suffix}.webp`, import.meta.url)), `${name}${suffix} has a still`);
+  }
+}
+
 describe("portfolio content", () => {
   it("passes structural validation", () => {
     assert.deepEqual(validateContent(), []);
@@ -60,15 +67,13 @@ describe("portfolio content", () => {
     for (const { slug } of featuredProjects) {
       const model = getSpatialModel(slug);
       assert.ok(model?.title && model.detail, `${slug} has a model and description`);
-      assert.ok(existsSync(new URL(`../../public/art/${slug}.webp`, import.meta.url)), `${slug} has a poster`);
+      assertStill(slug);
     }
     assert.equal(getSpatialModel("toString"), undefined);
   });
 
-  it("ships a still for each field study", () => {
-    for (const mode of ["torus", "sphere", "topology"]) {
-      assert.ok(existsSync(new URL(`../../public/art/field-${mode}.webp`, import.meta.url)), `${mode} has a poster`);
-    }
+  it("ships a still for each form of the hero and for the footer", () => {
+    for (const name of ["field-knot", "field-orbit", "field-terrain", "horizon"]) assertStill(name);
   });
 
   it("keeps simulation copy honest about project maturity", () => {

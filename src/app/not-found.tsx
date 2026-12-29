@@ -1,17 +1,19 @@
+import PageTransition from "@/components/motion/PageTransition";
 import { ButtonLink, Container } from "@/components/ui/primitives";
 
 export default function NotFound() {
   return (
-    <Container className="py-32">
-      <p className="label">404</p>
-      <h1 className="mt-6 text-display font-semibold">This page doesn&apos;t exist.</h1>
-      <p className="mt-6 max-w-xl text-lede text-muted">The link may be from an older version of the site, which used single-page sections.</p>
-      <div className="mt-10 flex flex-wrap gap-3">
-        <ButtonLink href="/">Home</ButtonLink>
-        <ButtonLink href="/work" variant="secondary">
-          Browse work
-        </ButtonLink>
-      </div>
-    </Container>
+    <PageTransition>
+      <Container className="flex min-h-[70svh] flex-col justify-center py-24">
+        <h1 className="text-display font-semibold">This page doesn’t exist.</h1>
+        <p className="mt-5 max-w-[44ch] text-lede text-muted">The link may come from an older version of the site.</p>
+        <div className="mt-9 flex flex-wrap gap-3">
+          <ButtonLink href="/">Home</ButtonLink>
+          <ButtonLink href="/work" variant="secondary">
+            Browse work
+          </ButtonLink>
+        </div>
+      </Container>
+    </PageTransition>
   );
 }
