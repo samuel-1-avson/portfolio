@@ -8,7 +8,7 @@ Scored 1 (low) to 5 (high). "Cost" columns: higher means more expensive.
 
 | Feature | User value | Professional impact | Complexity | Maintenance cost | Performance cost | Decision |
 | --- | :-: | :-: | :-: | :-: | :-: | --- |
-| A. Featured engineering case studies | 5 | 5 | 3 | 2 | 1 | **Done** — 5 case studies |
+| A. Featured engineering case studies | 5 | 5 | 3 | 2 | 1 | **Done** — 6 case studies |
 | B. Project search and filtering | 4 | 3 | 2 | 1 | 1 | **Done** — compact category toggles + search, URL-shareable |
 | C. GitHub-backed project updates | 3 | 3 | 2 | 1 | 0 | **Done** — snapshot script + weekly PR workflow |
 | D. Architecture visualisation | 4 | 5 | 2 | 2 | 1 | **Done** — semantic HTML layer diagrams + request flows |
@@ -61,10 +61,18 @@ Acceptance: PDF text matches site data; owner questions listed in [CV_UPDATE_REP
 
 Acceptance: Lighthouse SEO and best practices 100 on measured pages; mobile performance ≥90 on measured pages. ✔ (see final report for the numbers)
 
+### M7 — December 2026 refresh · Done, not yet merged or deployed
+
+- Project facts, statuses, milestones, résumé and assistant re-checked against the repositories on 29 December 2026; Algo Pal added as a case study.
+- 3D artwork redrawn, page transitions added, footer redesigned and visible text cut by 38–74% per page, with the detail kept in rows that open.
+
+Acceptance: `npm run check` passes; links checked; assistant describes ProxyHubb as offline. ✔ — Mobile Lighthouse performance is 90 or more on all six measured pages; see the [final report](FINAL_MODERNIZATION_REPORT.md#december-2026-update).
+
 ## Next steps (prioritised)
 
 | # | Item | Why | Effort | Depends on |
 | --- | --- | --- | --- | --- |
+| 0 | **Merge the December work, then deploy from `main`** | Production has run a CLI deployment since 28 November whose code is on no remote branch; the live text is out of date | 30 min | Owner approval |
 | 1 | **Owner review of flagged facts** (cold-store name/dates, independent title, CWA, unverified awards, PosAI naming, phone on CV) | Accuracy is priority #1 | 30 min | Owner |
 | 2 | ~~Set Gemini credentials on Vercel and smoke-test~~ — **Done**: key already configured; three example questions verified on production | — | — | — |
 | 3 | ~~Deploy and merge~~ — **Done**: PR #1 merged, live on production. Remaining: review the live site on a real phone | Visual sign-off | 15 min | Owner |

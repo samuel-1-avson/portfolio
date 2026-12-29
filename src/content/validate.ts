@@ -1,5 +1,6 @@
 import { education, experience, milestones, profile, recognition, skillGroups } from "./profile.ts";
-import { categoryLabels, projects } from "./projects.ts";
+import { categoryLabels } from "./labels.ts";
+import { projects } from "./projects.ts";
 
 const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;

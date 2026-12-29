@@ -112,11 +112,13 @@ See [`.env.example`](../../.env.example). With no AI credentials the assistant s
 
 ## Verification performed
 
-- 22 assistant unit tests (validation, privacy of the knowledge base, retrieval/recommendations for the brief's example questions, intents, deterministic answers, injection neutralisation, streaming with fake models including failure, partial failure and budget exhaustion, rate limiter).
+- Assistant unit tests (validation, privacy of the knowledge base, retrieval/recommendations for the brief's example questions, intents, deterministic answers, injection neutralisation, streaming with fake models including failure, partial failure and budget exhaustion, rate limiter).
 - Live API checks against the production build: 200 NDJSON with `meta → delta → done`; 400 (bad JSON, bad history), 403 (foreign `Origin`), 405 (GET), 413 (20 KB body, 900-char message), 415 (wrong content type), 429 after the per-minute limit.
 - Browser check: panel opens from the header, suggested question answered with a related-project card, actions and sources.
 
 - **Production (after deployment, 9 Nov 2026):** a Gemini key is configured on Vercel. `POST /api/chat` on `https://samuel-seven-gamma.vercel.app` returned 200 NDJSON in `model` mode with several streamed `delta` events. Three example questions were answered accurately in 1–2 s: BitMomo (kept the "cloud testnet system" status and linked bitmomo.app), CipherVault's technologies (exact stack), and the best architecture example (BitMomo, CREG, CipherVault, with correct reasons).
+
+- **December 2026:** Algo Pal gained topic aliases (trading, quantitative, backtesting), so those questions now lead with it instead of the payment projects; answers no longer repeat a project's name; tests check that ProxyHubb is described as offline with no link to its site. Checked locally without a model key.
 
 No AI credential exists in the local development environment (`.env.local` is absent), so local runs use the portfolio-data path.
 

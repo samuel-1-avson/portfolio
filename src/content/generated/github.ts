@@ -9,24 +9,31 @@ export type RepoSnapshot = {
 };
 
 export const githubSnapshot: { generatedAt: string; repos: Record<string, RepoSnapshot> } = {
-  "generatedAt": "2026-11-09T20:37:44.411Z",
+  "generatedAt": "2026-12-29T03:20:18.593Z",
   "repos": {
     "samuel-1-avson/CipherVault": {
-      "pushedAt": "2026-11-09T14:32:49Z",
-      "stars": 1,
+      "pushedAt": "2026-12-25T14:22:10Z",
+      "stars": 2,
       "language": "Rust",
       "license": null,
       "archived": false
     },
     "samuel-1-avson/chain-registry-blockchain-CREG-": {
-      "pushedAt": "2026-10-02T14:48:48Z",
+      "pushedAt": "2026-12-27T20:43:06Z",
       "stars": 1,
       "language": "Rust",
-      "license": null,
+      "license": "MIT",
       "archived": false
     },
     "samuel-1-avson/Neurostate": {
       "pushedAt": "2026-03-26T12:16:54Z",
+      "stars": 0,
+      "language": "Rust",
+      "license": null,
+      "archived": false
+    },
+    "samuel-1-avson/algo-pal-cli": {
+      "pushedAt": "2026-12-28T10:41:06Z",
       "stars": 0,
       "language": "Rust",
       "license": null,
@@ -99,13 +106,6 @@ export const githubSnapshot: { generatedAt: string; repos: Record<string, RepoSn
       "pushedAt": "2025-12-29T12:12:30Z",
       "stars": 0,
       "language": "Python",
-      "license": null,
-      "archived": false
-    },
-    "samuel-1-avson/smart-proxy-system": {
-      "pushedAt": "2025-11-10T17:17:03Z",
-      "stars": 1,
-      "language": "Go",
       "license": null,
       "archived": false
     }

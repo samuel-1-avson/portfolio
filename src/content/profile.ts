@@ -9,9 +9,13 @@ export const profile: Profile = {
   headline: "Engineering trustworthy systems for payments, security and AI.",
   intro:
     "I build backend-heavy products end to end — Rust and Go services, on-chain settlement, encrypted storage and AI assistants grounded in real data. Recent work includes a crypto payment platform for Ghanaian merchants, a Solana-settled proxy marketplace and a client-side encrypted secrets vault.",
+  bio: [
+    "I studied Computer Science and Engineering in Tarkwa and graduated in November 2025. I build complete systems, usually alone or in very small teams: they move money, protect secrets and decide which software can be trusted.",
+    "I describe projects by what they do today. Testnet is testnet, and a prototype is a prototype.",
+  ],
   about: [
     "I studied Computer Science and Engineering at the University of Mines and Technology in Tarkwa, graduating in November 2025 with Second Class Upper standing. Most of my work since has been building complete systems — usually alone or in very small teams — where correctness matters more than polish: moving money, protecting secrets and deciding which software can be trusted.",
-    "BitMomo, my current focus, is a crypto payment platform for Ghanaian merchants with Rust services, four web portals and a cloud testnet deployment. Alongside it I built ProxyHubb, a residential proxy marketplace settled through Solana escrow; CipherVault, an encrypted backup and recovery tool for developer secrets; and CREG, a package registry where publishing is decided by validator consensus.",
+    "BitMomo, my current focus, is a crypto payment platform for Ghanaian merchants with Rust services, four web apps, published SDKs and a cloud testnet deployment. Alongside it I built CipherVault, an encrypted backup and recovery tool for developer secrets; CREG, a package registry where publishing is decided by validator consensus; and ProxyHubb, a proxy marketplace settled through Solana escrow that I am now rebuilding. The newest is Algo Pal, a terminal workbench for quantitative research and paper trading.",
     "On the AI side I have built retrieval-grounded assistants, ML pipelines for forecasting, healthcare and acoustic anomaly detection, and NeuroState — an embedded-systems IDE that was one of 50 winners of Google DeepMind's Gemini 3 hackathon on Kaggle. During national service I designed an AI and data training programme at Really Great Tech and supported network and security operations at Sefwiman Community Bank.",
     "I care about evidence. My repositories record release proofs, threat models and explicit limits, and I describe projects by what they do today: testnet is testnet and a prototype is a prototype.",
   ],
@@ -54,13 +58,14 @@ export const experience: Experience[] = [
     periodLabel: "May 2025 – Present",
     summary: "Designing, building and operating my own products end to end.",
     highlights: [
-      "Building BitMomo, a crypto payment platform for Ghanaian merchants — 13 Rust crates, four Next.js portals and a GCP testnet deployment with release evidence.",
-      "Built ProxyHubb, a proxy marketplace with a Go control plane, Rust edge network and Solana escrow; marketplace and docs are live.",
-      "Released CipherVault v1.0.32, a Rust tool for client-side encrypted backup and recovery of developer secrets.",
-      "Built CREG, a validator-consensus package registry (public alpha) with PBFT, IPFS and Sepolia contracts.",
+      "Building BitMomo, a crypto payment platform for Ghanaian merchants — 13 Rust crates, four Next.js apps, SDKs in four languages and a cloud testnet deployment with release evidence.",
+      "Released CipherVault v1.0.41, a Rust tool for client-side encrypted backup and recovery of developer secrets, now with hybrid post-quantum keys.",
+      "Built CREG, a validator-consensus package registry (public alpha) with PBFT, IPFS and Sepolia contracts, and run its five-validator public testnet.",
+      "Built ProxyHubb, a proxy marketplace with a Go control plane, Rust edge network and Solana devnet escrow; version 2 is in development.",
+      "Released Algo Pal v0.1.0, a Rust terminal workbench for quantitative research and paper trading.",
       "Facilitated Web3, forex and AI learning discussions across WhatsApp and LinkedIn communities.",
     ],
-    relatedProjects: ["bitmomo", "proxyhubb", "ciphervault", "creg"],
+    relatedProjects: ["bitmomo", "proxyhubb", "ciphervault", "creg", "algo-pal"],
   },
   {
     id: "tonycon",
@@ -147,7 +152,7 @@ export const skillGroups: SkillGroup[] = [
   {
     name: "Backend & systems",
     description: "Services, workers and data stores.",
-    skills: ["Axum / Tokio", "Tonic gRPC", "FastAPI", "Express", "tRPC", "PostgreSQL", "Redis", "RabbitMQ", "SQLite", "libp2p"],
+    skills: ["Axum / Tokio", "Tonic gRPC", "FastAPI", "Express", "tRPC", "PostgreSQL", "Redis", "RabbitMQ", "SQLite", "DuckDB / Parquet", "libp2p"],
   },
   {
     name: "Blockchain & payments",
@@ -157,17 +162,17 @@ export const skillGroups: SkillGroup[] = [
   {
     name: "Security",
     description: "Cryptography and defensive engineering.",
-    skills: ["XChaCha20-Poly1305", "HKDF / Ed25519", "M-of-N recovery", "Row-level security", "Supply-chain checks (SBOM)", "Secret scanning", "Threat modelling"],
+    skills: ["XChaCha20-Poly1305", "HKDF / Ed25519", "Post-quantum hybrids (ML-KEM / ML-DSA)", "M-of-N recovery", "Row-level security", "Supply-chain checks (SBOM)", "Secret scanning", "Threat modelling"],
   },
   {
     name: "AI & machine learning",
     description: "From models to grounded products.",
-    skills: ["LLM applications (Gemini, Llama)", "Retrieval-augmented generation", "Chroma", "PyTorch", "TensorFlow", "scikit-learn", "MLflow", "LangChain", "Evaluation gates"],
+    skills: ["LLM applications (Gemini, Llama)", "Retrieval-augmented generation", "MCP servers", "Chroma", "PyTorch", "TensorFlow", "scikit-learn", "MLflow", "LangChain", "Evaluation gates"],
   },
   {
     name: "Frontend & apps",
     description: "Interfaces for the systems above.",
-    skills: ["React", "Next.js", "SolidJS", "Tauri", "Expo / React Native", "Tailwind CSS", "Playwright"],
+    skills: ["React", "Next.js", "SolidJS", "Tauri", "Ratatui", "Expo / React Native", "Tailwind CSS", "Playwright"],
   },
   {
     name: "Cloud & operations",
@@ -204,7 +209,11 @@ export const recognition: Recognition[] = [
 ];
 
 export const milestones: Milestone[] = [
-  { date: "2026-11", title: "CipherVault v1.0.32", detail: "Hash-chained agent audit log and release evidence published.", href: "/work/ciphervault" },
+  { date: "2026-12", title: "BitMomo Wallet on testnet", detail: "One-step invoice checkout, code-confirmed withdrawals and verified refunds, all with test money.", href: "/work/bitmomo" },
+  { date: "2026-12", title: "CREG public testnet", detail: "Five maintainer-run validators, hybrid post-quantum signatures and a public explorer.", href: "/work/creg" },
+  { date: "2026-12", title: "Algo Pal v0.1.0", detail: "Terminal workbench for quantitative research and paper trading, released for Windows.", href: "/work/algo-pal" },
+  { date: "2026-12", title: "CipherVault v1.0.41", detail: "Hybrid post-quantum keys and signatures, plus guardrails for AI coding agents.", href: "/work/ciphervault" },
+  { date: "2026-11", title: "BitMomo merchant SDKs", detail: "First packages published for Node.js, Python and Rust, with a Go module and developer docs.", href: "/work/bitmomo" },
   { date: "2026-11", title: "BitMomo payout demo on testnet", detail: "Solana Devnet enabled and a simulated MoMo/bank payout flow added.", href: "/work/bitmomo" },
   { date: "2026-10", title: "PosAI backend build", detail: "Team backend for an AI-assisted POS builder; tickets B001–B013 implemented locally.", href: "/work/posai" },
   { date: "2026-10", title: "SMS AI Ghana MVP", detail: "Conversational AI over SMS/USSD for basic phones, tested against mock gateways.", href: "/work/sms-ai-ghana" },

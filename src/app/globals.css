@@ -16,7 +16,7 @@
   --subtle: #6b6b6b;
   --line: #e5e5e5;
   --line-strong: #000000;
-  --header-bg: rgb(255 255 255 / 0.86);
+  --surface-tint: rgb(0 0 0 / 0.03);
   color-scheme: light;
 }
 
@@ -27,7 +27,7 @@
   --subtle: #8f8f8f;
   --line: #262626;
   --line-strong: #ffffff;
-  --header-bg: rgb(0 0 0 / 0.82);
+  --surface-tint: rgb(255 255 255 / 0.04);
   color-scheme: dark;
 }
 
@@ -37,8 +37,9 @@
   --fg: #ffffff;
   --muted: #b3b3b3;
   --subtle: #8f8f8f;
-  --line: #2a2a2a;
+  --line: #262626;
   --line-strong: #ffffff;
+  --surface-tint: rgb(255 255 255 / 0.045);
   background-color: var(--bg);
   color: var(--fg);
 }
@@ -50,6 +51,7 @@
   --subtle: #6b6b6b;
   --line: #e5e5e5;
   --line-strong: #000000;
+  --surface-tint: rgb(0 0 0 / 0.035);
 }
 
 @theme inline {
@@ -63,16 +65,17 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  --text-display: clamp(2.6rem, 1.4rem + 5.2vw, 5.5rem);
-  --text-display--line-height: 1.02;
-  --text-display--letter-spacing: -0.04em;
+  --text-display: clamp(2.9rem, 1.5rem + 5.4vw, 5.75rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.05em;
   --text-title: clamp(1.9rem, 1.3rem + 2.4vw, 3.1rem);
-  --text-title--line-height: 1.08;
-  --text-title--letter-spacing: -0.03em;
-  --text-lede: clamp(1.15rem, 1.05rem + 0.45vw, 1.4rem);
-  --text-lede--line-height: 1.5;
+  --text-title--line-height: 1.07;
+  --text-title--letter-spacing: -0.032em;
+  --text-lede: clamp(1.12rem, 1.02rem + 0.42vw, 1.35rem);
+  --text-lede--line-height: 1.52;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
@@ -91,6 +94,7 @@
     font-feature-settings: "ss01", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
   ::selection {
@@ -119,17 +123,25 @@
   }
 }
 
-@layer components {
-  /* Small uppercase monospace label used for eyebrows and metadata. */
-  .label {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    line-height: 1.4;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--subtle);
-  }
+/* Only the theme toggle opts in to the native snapshot transition. */
+:root.theme-wiping::view-transition-old(root),
+:root.theme-wiping::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
 
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]).theme-wiping::view-transition-new(root) {
+    animation: theme-wipe 440ms var(--ease-out-expo) both;
+  }
+}
+
+@keyframes theme-wipe {
+  from { clip-path: circle(0 at var(--theme-origin)); }
+  to { clip-path: circle(var(--theme-radius) at var(--theme-origin)); }
+}
+
+@layer components {
   .prose-body {
     max-width: 68ch;
     color: var(--muted);
@@ -145,28 +157,174 @@
     background-position: 0 100%;
     background-repeat: no-repeat;
     background-size: 100% 1px;
-    padding-bottom: 1px;
-    transition: background-size 300ms var(--ease-out-expo);
-  }
-
-  .link:hover {
-    background-size: 0% 1px;
-    background-position: 100% 100%;
+    padding-bottom: 2px;
+    transition: background-size 340ms var(--ease-out-expo);
   }
 
   .arrow {
     display: inline-block;
-    transition: transform 300ms var(--ease-out-expo);
+    transition: transform 340ms var(--ease-out-expo);
   }
 
-  .group:hover .arrow,
-  .group:focus-visible .arrow {
-    transform: translateX(4px);
+  .arrow-back { transform: scaleX(-1); }
+
+  /* Hover effects only where there is a real pointer; keyboard focus has its own outline. */
+  @media (hover: hover) and (pointer: fine) {
+    .link:hover, .group:hover .link {
+      background-size: 0% 1px;
+      background-position: 100% 100%;
+    }
+
+    .group:hover .arrow { transform: translateX(5px); }
+    .group:hover .arrow-ne { transform: translate(3px, -3px); }
+    .group:hover .arrow-back { transform: scaleX(-1) translateX(5px); }
+
+    .showcase-button:hover .showcase-name, .field-mode:hover, .footer-link:hover { color: var(--fg); }
+    .project-row:hover .project-name { transform: translateX(0.6rem); }
+    .card:hover .card-art { transform: scale(1.04); }
+    .disclosure > summary:hover .disclosure-mark { transform: scale(1.25); }
   }
 
-  .group:hover .arrow-ne,
-  .group:focus-visible .arrow-ne {
-    transform: translate(3px, -3px);
+  .button {
+    transition: transform 160ms var(--ease-out-expo), background-color 200ms ease, color 200ms ease;
+  }
+
+  .button:active { transform: scale(0.97); }
+
+  .project-name { transition: transform 420ms var(--ease-out-expo); }
+  .card-art { transition: transform 900ms var(--ease-out-expo); }
+
+  .footer-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-inline: 0.75rem;
+    transition: color 200ms ease;
+  }
+
+  /* A choice in a small set: the picked one is ink with a line that grows under it. */
+  .field-mode {
+    color: var(--subtle);
+    transition: color 200ms ease;
+  }
+
+  .field-mode[aria-pressed="true"] { color: var(--fg); }
+
+  .field-mode > span { position: relative; }
+
+  .field-mode > span::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -0.3rem;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 420ms var(--ease-out-expo);
+  }
+
+  .field-mode[aria-pressed="true"] > span::after { transform: none; }
+
+  /* Featured projects on the home page: one open at a time. */
+  .showcase-name {
+    color: var(--subtle);
+    transition: color 260ms ease;
+  }
+
+  .showcase-item[data-open] .showcase-name { color: var(--fg); }
+
+  .showcase-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition: grid-template-rows 420ms var(--ease-out-expo), opacity 160ms ease, visibility 0s 420ms;
+  }
+
+  .showcase-item[data-open] .showcase-panel {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition: grid-template-rows 420ms var(--ease-out-expo), opacity 320ms ease 90ms, visibility 0s;
+  }
+
+  /* Rows that open in place. */
+  .disclosure > summary { list-style: none; }
+  .disclosure > summary::-webkit-details-marker { display: none; }
+
+  .disclosure-mark {
+    position: relative;
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    transition: transform 320ms var(--ease-out-expo);
+  }
+
+  .disclosure-mark::before, .disclosure-mark::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 1.5px;
+    margin-top: -0.75px;
+    background: var(--fg);
+    transition: transform 420ms var(--ease-out-expo);
+  }
+
+  .disclosure-mark::after { transform: rotate(90deg); }
+  .disclosure[open] .disclosure-mark::after { transform: rotate(0deg); }
+
+  @supports (interpolate-size: allow-keywords) {
+    .disclosure { interpolate-size: allow-keywords; }
+
+    .disclosure::details-content {
+      height: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: height 420ms var(--ease-out-expo), opacity 240ms ease, content-visibility 420ms allow-discrete;
+    }
+
+    .disclosure[open]::details-content {
+      height: auto;
+      opacity: 1;
+    }
+  }
+
+  .hero-title {
+    font-size: clamp(3.3rem, 2rem + 4.9vw, 5.9rem);
+    letter-spacing: -0.06em;
+    line-height: 0.94;
+  }
+
+  .footer-title {
+    font-size: clamp(4rem, 1.2rem + 11.5vw, 10rem);
+    letter-spacing: -0.055em;
+    line-height: 0.86;
+  }
+
+  .hero-line {
+    display: block;
+    overflow: clip;
+    padding: 0 0 0.12em 0.035em;
+    margin: 0 0 -0.12em -0.035em;
+  }
+
+  .hero-line > span { display: block; }
+
+  .mobile-menu {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition: grid-template-rows 260ms var(--ease-out-expo), opacity 180ms ease, visibility 0s 260ms;
+  }
+
+  .mobile-menu[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
   }
 
   /* Monochrome scrollbars for scroll regions. */
@@ -174,69 +332,294 @@
     scrollbar-width: thin;
     scrollbar-color: var(--line-strong) transparent;
   }
+
+  /* A canvas and the still that stands in for it share one box, so loading cannot move the page. */
+  .field {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .field-hero { aspect-ratio: 1; }
+  .stage-home { aspect-ratio: 1; }
+
+  .field-horizon {
+    height: clamp(13rem, 27vw, 25rem);
+    margin-top: clamp(-2.5rem, -2vw, 0rem);
+    pointer-events: none;
+  }
+
+  .field > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 420ms ease;
+  }
+
+  .field[data-ready] > canvas { opacity: 1; }
+
+  /* The still leaves once the canvas has faded in on top of it. */
+  .field > .poster { transition: opacity 0s 420ms; }
+  .field[data-ready] > .poster { opacity: 0; }
+
+  /* Two drawings per still: ink on paper, and light on dark. */
+  .poster-dark,
+  .inverted .poster-light,
+  :root[data-theme="dark"] .poster-light,
+  :root[data-theme="dark"] .inverted .poster-dark { display: none; }
+
+  .inverted .poster-dark,
+  :root[data-theme="dark"] .poster-dark,
+  :root[data-theme="dark"] .inverted .poster-light { display: block; }
+
+  .field[data-live] {
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+  }
+
+  @media (pointer: fine) {
+    .field[data-live] { cursor: grab; }
+    .field[data-live]:active { cursor: grabbing; }
+  }
+
+  /* Simulation drawings (SVG). Only ink and paper: no greys for shapes. */
+  .sim {
+    overflow: visible;
+    color: var(--fg);
+  }
+
+  .sim text {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    fill: var(--muted);
+  }
+
+  .sim .sim-h {
+    font-size: 8.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    fill: var(--subtle);
+  }
+
+  .sim .sim-b {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+    fill: var(--fg);
+  }
+
+  .sim .sim-fg {
+    fill: var(--fg);
+  }
+
+  .sim .sim-inv {
+    fill: var(--bg);
+  }
+
+  .sim .sim-heavy {
+    font-weight: 600;
+  }
+
+  .sim .sim-line {
+    fill: var(--bg);
+    stroke: var(--fg);
+    stroke-width: 1;
+  }
+
+  .sim .sim-wire {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.25;
+  }
+
+  .sim .sim-bar {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+  }
+
+  .sim .sim-pulse {
+    display: none;
+    fill: var(--fg);
+  }
 }
 
 /* Motion: content is always visible by default; animation is an enhancement. */
 @media (prefers-reduced-motion: no-preference) {
-  .page-enter {
-    animation: page-enter 520ms var(--ease-out-expo) both;
+  .hero-line > span {
+    animation: word-rise 900ms var(--ease-out-expo) both;
   }
+
+  .hero-line:nth-child(2) > span { animation-delay: 80ms; }
+  .hero-line:nth-child(3) > span { animation-delay: 160ms; }
+
+  .field-hero > .poster { animation: settle 1200ms var(--ease-out-expo) both; }
 
   @supports (animation-timeline: view()) {
     .reveal {
       animation: reveal linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 32%;
+      animation-range: entry 0% entry 45%;
     }
+
+    /* The stage opens up as it arrives; the hero sculpture steps back as it leaves. */
+    .unfold {
+      animation: unfold linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 32%;
+    }
+
+    .recede {
+      animation: recede linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+
+    .reveal:focus-within { animation: none; }
   }
 
   .fade-in {
-    animation: fade-in 240ms ease-out both;
+    animation: fade-in 280ms var(--ease-out-expo) both;
+  }
+
+  .sim-step-in {
+    animation: sim-step-in 420ms var(--ease-out-expo) both;
+  }
+
+  .sim-timer {
+    transform-origin: 0 50%;
+    animation: sim-timer var(--step-ms, 2400ms) linear both;
+  }
+
+  /* Slides in, and back out the same way. */
+  .sheet {
+    transform: translateX(100%);
+    transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), overlay 420ms allow-discrete, display 420ms allow-discrete;
   }
 
   .sheet[open] {
-    animation: sheet-in 360ms var(--ease-out-expo) both;
+    transform: none;
+    @starting-style { transform: translateX(100%); }
+  }
+
+  .sheet::backdrop {
+    opacity: 0;
+    transition: opacity 320ms ease, overlay 420ms allow-discrete, display 420ms allow-discrete;
   }
 
   .sheet[open]::backdrop {
-    animation: fade-in 240ms ease-out both;
+    opacity: 1;
+    @starting-style { opacity: 0; }
   }
 
   .caret {
     animation: caret 1s steps(2, start) infinite;
   }
+
+  .sim-t {
+    transition:
+      opacity 620ms var(--ease-out-expo),
+      transform 820ms var(--ease-out-expo),
+      fill 460ms ease,
+      stroke-width 320ms ease;
+  }
+
+  .sim-flow {
+    animation: sim-flow 640ms linear infinite;
+  }
+
+  .sim-paused .sim-flow {
+    animation-play-state: paused;
+  }
+
+  @supports (offset-path: path("M0 0H1")) {
+    .sim:not(.sim-paused .sim) .sim-pulse {
+      display: inline;
+      animation: sim-pulse 1100ms linear infinite;
+    }
+  }
 }
 
-/* Transform only: fading opacity from 0 would delay Largest Contentful Paint. */
-@keyframes page-enter {
+/* Respect the system preference and the site's own independent pause control. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sim-pulse { display: none; }
+}
+
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-motion="off"] .sim-pulse { display: none; }
+
+@keyframes sim-flow {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+
+@keyframes sim-pulse {
+  from { offset-distance: 0%; opacity: 0; }
+  15%, 80% { opacity: 1; }
+  to { offset-distance: 100%; opacity: 0; }
+}
+
+@keyframes sim-timer {
   from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sim-step-in {
+  from {
+    opacity: 0;
     transform: translateY(8px);
   }
   to {
+    opacity: 1;
     transform: none;
   }
 }
 
+/* Transform only: fading opacity from 0 would delay Largest Contentful Paint. */
+@keyframes settle {
+  from { transform: scale(0.94) rotate(-3deg); }
+}
+
+@keyframes unfold {
+  from { clip-path: inset(12% 9%); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes recede {
+  to { transform: translateY(14%) scale(0.92); opacity: 0.15; }
+}
+
+@keyframes word-rise {
+  from {
+    transform: translateY(108%);
+  }
+  to {
+    transform: translateY(0%);
+  }
+}
+
+/* Movement only: a row resting at the edge of the screen has to stay readable. */
 @keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes sheet-in {
-  from {
-    transform: translateX(24px);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
+  from { transform: translateY(36px); }
+  to { transform: none; }
 }
 
 @keyframes fade-in {
@@ -253,6 +636,106 @@
     visibility: hidden;
   }
 }
+
+/*
+ * Page transitions (see components/motion/PageTransition.tsx).
+ * Leaving is quick, arriving is unhurried, and the header never moves.
+ */
+.site-header { view-transition-name: site-header; }
+/* The theme wipe redraws the whole page, header included. */
+:root.theme-wiping .site-header { view-transition-name: none; }
+
+::view-transition { pointer-events: none; }
+
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+
+::view-transition-old(.page-fade) { animation: page-out 160ms ease both; }
+::view-transition-new(.page-fade) {
+  --from: 0 14px;
+  animation: page-in 460ms var(--ease-out-expo) 110ms both;
+}
+
+::view-transition-old(.page-forward) {
+  --to: -40px 0;
+  animation: page-out 200ms ease both;
+}
+
+::view-transition-new(.page-forward) {
+  --from: 64px 0;
+  animation: page-in 560ms var(--ease-out-expo) 120ms both;
+}
+
+::view-transition-old(.page-back) {
+  --to: 40px 0;
+  animation: page-out 200ms ease both;
+}
+
+::view-transition-new(.page-back) {
+  --from: -64px 0;
+  animation: page-in 560ms var(--ease-out-expo) 120ms both;
+}
+
+/* A model or a title that exists on both pages travels between them. */
+::view-transition-group(.morph) {
+  z-index: 10;
+  animation-duration: 620ms;
+  animation-timing-function: var(--ease-in-out-strong);
+}
+
+::view-transition-image-pair(.morph) { overflow: clip; }
+
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 420ms;
+}
+
+/* A title crosses the black stage on its way, so it takes the opposite of what is behind it. */
+::view-transition-group(.text-morph) {
+  z-index: 20;
+  mix-blend-mode: difference;
+  animation-duration: 620ms;
+  animation-timing-function: var(--ease-in-out-strong);
+}
+
+::view-transition-old(.text-morph) { display: none; }
+
+::view-transition-new(.text-morph) {
+  width: 100%;
+  height: 100%;
+  animation: none;
+  object-fit: contain;
+  object-position: left;
+  filter: invert(1);
+}
+
+:root[data-theme="dark"]::view-transition-new(.text-morph) { filter: none; }
+
+@keyframes page-out {
+  to { opacity: 0; translate: var(--to, 0 0); }
+}
+
+@keyframes page-in {
+  from { opacity: 0; translate: var(--from, 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+:root[data-motion="off"]::view-transition-group(*),
+:root[data-motion="off"]::view-transition-old(*),
+:root[data-motion="off"]::view-transition-new(*) { animation: none !important; }
 
 /* Print: résumé and case studies print as clean black text on white. */
 @media print {
@@ -282,6 +765,15 @@
     text-decoration: none;
     background-image: none !important;
   }
+
+  /* Closed rows still print. */
+  .disclosure::details-content {
+    height: auto !important;
+    content-visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .disclosure-mark { display: none; }
 
   @page {
     size: A4;

@@ -7,7 +7,7 @@ import { useAssistant } from "./AssistantProvider";
 export default function AskButton({ prompt, children, className = "" }: { prompt?: string; children: ReactNode; className?: string }) {
   const assistant = useAssistant();
   return (
-    <button type="button" aria-haspopup="dialog" onClick={() => assistant.open(prompt)} className={className}>
+    <button type="button" aria-haspopup="dialog" onClick={() => assistant.open(prompt)} className={`no-js-hide ${className}`}>
       {children}
     </button>
   );

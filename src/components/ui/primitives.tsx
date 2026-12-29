@@ -5,40 +5,34 @@ export function Container({ className = "", children }: { className?: string; ch
   return <div className={`mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 ${className}`}>{children}</div>;
 }
 
-export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`label ${className}`}>{children}</p>;
-}
-
-type SectionHeadingProps = {
-  index?: string;
-  eyebrow: string;
-  title: ReactNode;
-  description?: ReactNode;
-  action?: ReactNode;
-  id?: string;
-};
-
-/** Numbered section header: "01 — Selected work" eyebrow, large title, optional action. */
-export function SectionHeading({ index, eyebrow, title, description, action, id }: SectionHeadingProps) {
+/** A section title with an optional link on the same line. */
+export function SectionHeading({ id, title, action }: { id: string; title: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-6 border-t border-line-strong pt-6 md:flex-row md:items-end md:justify-between">
-      <div className="max-w-3xl">
-        <p className="label">
-          {index && <span className="mr-3 text-fg">{index}</span>}
-          {eyebrow}
-        </p>
-        <h2 id={id} className="mt-4 text-title font-semibold">
-          {title}
-        </h2>
-        {description && <p className="mt-4 max-w-2xl text-muted">{description}</p>}
-      </div>
-      {action && <div className="shrink-0">{action}</div>}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-2 sm:mb-12">
+      <h2 id={id} className="text-title font-semibold">
+        {title}
+      </h2>
+      {action}
     </div>
   );
 }
 
+/** A row that opens in place. The title carries the point; the detail waits behind it. */
+export function Disclosure({ title, note, open, children }: { title: ReactNode; note?: ReactNode; open?: boolean; children: ReactNode }) {
+  return (
+    <details className="disclosure border-t border-line" open={open}>
+      <summary className={`grid min-h-14 cursor-pointer grid-cols-[1fr_auto] gap-x-6 py-4 ${note ? "sm:grid-cols-[1.4fr_1fr_auto]" : ""}`}>
+        <h3 className="font-medium">{title}</h3>
+        {note && <span className="text-muted max-sm:order-1">{note}</span>}
+        <span aria-hidden="true" className="disclosure-mark mt-1.5" />
+      </summary>
+      <div className="pb-8">{children}</div>
+    </details>
+  );
+}
+
 const buttonBase =
-  "group inline-flex min-h-11 items-center justify-center gap-2 px-5 text-[0.95rem] font-medium transition-colors duration-200 focus-visible:outline-offset-4";
+  "button group inline-flex min-h-12 items-center justify-center gap-2 px-6 text-base font-medium focus-visible:outline-offset-4";
 
 const buttonVariants = {
   primary: "bg-fg text-bg hover:bg-muted",
@@ -74,41 +68,6 @@ export function ButtonLink({
 
 export function buttonClasses(variant: ButtonVariant = "primary", className = "") {
   return `${buttonBase} ${buttonVariants[variant]} ${className}`;
-}
-
-export function Tag({ children }: { children: ReactNode }) {
-  return <span className="inline-flex items-center border border-line px-2 py-0.5 font-mono text-[0.72rem] leading-5 text-muted">{children}</span>;
-}
-
-export function TagList({ items, max, label }: { items: string[]; max?: number; label?: string }) {
-  const visible = max ? items.slice(0, max) : items;
-  const hidden = items.length - visible.length;
-  return (
-    <ul className="flex flex-wrap gap-1.5" aria-label={label}>
-      {visible.map((item) => (
-        <li key={item}>
-          <Tag>{item}</Tag>
-        </li>
-      ))}
-      {hidden > 0 && (
-        <li>
-          <Tag>+{hidden}</Tag>
-        </li>
-      )}
-    </ul>
-  );
-}
-
-/** Status shown as text with a square marker: filled for live/released, outlined otherwise. */
-export function StatusLabel({ status, label, note }: { status: string; label: string; note?: string }) {
-  const solid = status === "live" || status === "released";
-  return (
-    <span className="inline-flex items-center gap-2 font-mono text-[0.75rem] uppercase tracking-[0.08em] text-fg">
-      <span aria-hidden="true" className={`inline-block size-2 border border-fg ${solid ? "bg-fg" : ""}`} />
-      <span>{label}</span>
-      {note && <span className="sr-only">: {note}</span>}
-    </span>
-  );
 }
 
 export function ArrowRight({ className = "" }: { className?: string }) {

@@ -2,7 +2,8 @@
 // greetings and contact questions (no model call needed) and as the complete
 // fallback whenever the AI provider is unavailable.
 import { education, experience, profile, recognition, skillGroups } from "../../content/profile.ts";
-import { categoryLabels, projects, statusLabels } from "../../content/projects.ts";
+import { categoryLabels, statusLabels } from "../../content/labels.ts";
+import { projects } from "../../content/projects.ts";
 import type { Project } from "../../content/types.ts";
 import { findNamedProjects, matchCategories, recommendProjects, type RetrievedDocument } from "./retrieval.ts";
 
@@ -33,7 +34,9 @@ function projectLine(project: Project) {
 
 function describeProject(project: Project, question: string) {
   const q = question.toLowerCase();
-  const parts = [`${project.name}: ${project.summary}`];
+  // Most summaries already open with the project's name.
+  const shortName = project.name.split(/ [—(]/)[0];
+  const parts = [project.summary.startsWith(shortName) ? project.summary : `${project.name}: ${project.summary}`];
   if (/\b(tech|technolog|stack|built with|language|framework|use)\w*/.test(q)) {
     parts.push(`It is built with ${project.stack.join(", ")}.`);
   }

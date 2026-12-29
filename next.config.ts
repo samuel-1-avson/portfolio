@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 
+// `next dev` needs eval for hot reloading; production never allows it.
+const devEval = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   // Inline scripts: the pre-paint theme script and JSON-LD. Next.js also inlines its bootstrap.
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline'${devEval}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",

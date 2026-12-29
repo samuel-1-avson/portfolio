@@ -99,6 +99,14 @@ describe("retrieval and recommendations", () => {
     assert.ok(slugs.length > 0 && slugs.every((slug) => projects.find((project) => project.slug === slug)!.categories.includes("ai")));
   });
 
+  it("leads a trading question with Algo Pal and finds it by name", () => {
+    assert.deepEqual(findNamedProjects("What is Algo Pal?").map((project) => project.slug), ["algo-pal"]);
+    for (const question of ["Has he built any trading tools?", "Does he know backtesting?"]) {
+      assert.equal(recommendProjects(question, retrieve(question))[0]?.slug, "algo-pal", question);
+      assert.match(portfolioAnswer(question, retrieve(question)), /^Algo Pal .*paper trading only/, question);
+    }
+  });
+
   it("carries the subject into pronoun follow-ups", () => {
     const query = buildRetrievalQuery("What stack does it use?", [{ role: "user", text: "Tell me about CipherVault" }]);
     assert.match(query, /CipherVault/);
@@ -130,6 +138,15 @@ describe("deterministic answers", () => {
     const answer = portfolioAnswer("Tell me about CREG", retrieve("Tell me about CREG"));
     assert.match(answer, /Public alpha/);
     assert.doesNotMatch(answer, /mainnet is live|production-ready/i);
+  });
+
+  it("says ProxyHubb is offline instead of sending visitors to a dead link", async () => {
+    const question = "Is ProxyHubb live?";
+    const answer = portfolioAnswer(question, retrieve(question));
+    assert.match(answer, /offline/);
+    assert.match(answer, /^ProxyHubb connects/, "does not repeat the project name");
+    const { meta } = await collect(runChat(input(question), { model: null }));
+    assert.ok(meta.actions.every((action) => !action.href.includes("proxyhubb.com")));
   });
 });
 
