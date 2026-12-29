@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
 import { AssistantProvider } from "@/components/assistant/AssistantProvider";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import { profile, projects, SITE_URL } from "@/content";
+import { GeistMono, GeistSans } from "./fonts";
 import "./globals.css";
 
 const description =
@@ -37,8 +36,8 @@ export const viewport: Viewport = {
   ],
 };
 
-// Runs before paint so a stored dark preference never flashes white. Light is the default.
-const themeScript = `try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
+// Runs before paint so stored preferences (dark theme, paused animations) apply without a flash.
+const themeScript = `try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark";if(localStorage.getItem("motion")==="off")document.documentElement.dataset.motion="off"}catch(e){}`;
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -73,6 +72,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <noscript><style>{".field-mode-picker,.project-switcher,.header-action,.theme-toggle,.mobile-menu-toggle,.no-js-hide{display:none!important}"}</style></noscript>
       </head>
       <body className="min-h-dvh bg-bg text-fg">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />

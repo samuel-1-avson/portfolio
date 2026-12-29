@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Container } from "@/components/ui/primitives";
+import { ArrowRight, ButtonLink, Container } from "@/components/ui/primitives";
 import ProjectExplorer from "@/components/work/ProjectExplorer";
 import { FeaturedProjectRow, ProjectRow } from "@/components/work/ProjectList";
 import { featuredProjects, getCategoryCounts, projects, projectsByRecency } from "@/content";
@@ -25,7 +25,12 @@ export default function WorkPage() {
         {`${projects.length} projects from GitHub, verified against their repositories. Status labels use each project’s own wording — testnet means testnet.`}
       </p>
 
-      <section aria-labelledby="featured-title" className="mt-20">
+      <div className="mt-7 flex flex-wrap gap-3">
+        <ButtonLink href="#case-studies" variant="secondary">Case studies <ArrowRight className="rotate-90" /></ButtonLink>
+        <ButtonLink href="#project-index" variant="ghost">Find a project <ArrowRight className="rotate-90" /></ButtonLink>
+      </div>
+
+      <section id="case-studies" aria-labelledby="featured-title" className="mt-16">
         <h2 id="featured-title" className="label border-t border-line-strong pt-6">
           Case studies
         </h2>
@@ -36,7 +41,7 @@ export default function WorkPage() {
         </ol>
       </section>
 
-      <section aria-labelledby="all-title" className="mt-20">
+      <section id="project-index" aria-labelledby="all-title" className="mt-20">
         <h2 id="all-title" className="label border-t border-line-strong pt-6 mb-6">
           Index of all projects
         </h2>

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
+import { getSpatialModel } from "./spatial.ts";
 import { featuredProjects, formatDate, formatPeriod, getCategoryCounts, getLastActivity, getPrimaryLink, projects } from "./index.ts";
 import { recognition } from "./profile.ts";
 import { resumeProjects } from "./resume.ts";
+import { simulations } from "./simulations.ts";
 import { validateContent } from "./validate.ts";
 
 describe("portfolio content", () => {
@@ -39,6 +42,58 @@ describe("portfolio content", () => {
     const bitmomo = projects.find((project) => project.slug === "bitmomo");
     assert.equal(bitmomo?.status, "testnet");
     assert.match(bitmomo?.summary ?? "", /testnet/);
+  });
+
+  it("gives every featured project a simulation, labelled as illustrative", () => {
+    for (const project of featuredProjects) {
+      const simulation = simulations[project.slug];
+      assert.ok(simulation, `${project.slug} has a simulation`);
+      assert.ok(simulation.steps.length >= 4, `${project.slug} simulation has enough steps`);
+      assert.match(simulation.disclaimer, /illustrative/i);
+      assert.ok(simulation.steps.every((step) => step.title.trim() && step.detail.trim()));
+    }
+    const slugs = new Set(projects.map((project) => project.slug));
+    for (const slug of Object.keys(simulations)) assert.ok(slugs.has(slug), `simulation ${slug} belongs to a project`);
+  });
+
+  it("ships a still illustration for every featured project", () => {
+    for (const { slug } of featuredProjects) {
+      const model = getSpatialModel(slug);
+      assert.ok(model?.title && model.detail, `${slug} has a model and description`);
+      assert.ok(existsSync(new URL(`../../public/art/${slug}.webp`, import.meta.url)), `${slug} has a poster`);
+    }
+    assert.equal(getSpatialModel("toString"), undefined);
+  });
+
+  it("ships a still for each field study", () => {
+    for (const mode of ["torus", "sphere", "topology"]) {
+      assert.ok(existsSync(new URL(`../../public/art/field-${mode}.webp`, import.meta.url)), `${mode} has a poster`);
+    }
+  });
+
+  it("keeps simulation copy honest about project maturity", () => {
+    assert.match(simulations.creg.disclaimer, /all run by the maintainer/i);
+    assert.match(simulations.bitmomo.disclaimer, /simulated on testnet/i);
+    assert.match(simulations.proxyhubb.disclaimer, /devnet/i);
+    assert.match(simulations.proxyhubb.disclaimer, /offline/i);
+  });
+
+  it("does not offer live links for a project that is not deployed", () => {
+    for (const project of projects.filter((item) => item.status === "in-development")) {
+      assert.equal(project.links.some((link) => link.kind === "live"), false, project.slug);
+    }
+  });
+
+  it("describes CREG's testnet without implying independent validators", () => {
+    const creg = projects.find((project) => project.slug === "creg");
+    assert.equal(creg?.status, "alpha");
+    assert.match(creg?.summary ?? "", /not yet independently fault-tolerant/);
+  });
+
+  it("describes Algo Pal as paper trading only", () => {
+    const algoPal = projects.find((project) => project.slug === "algo-pal");
+    assert.match(algoPal?.summary ?? "", /paper trading only/);
+    assert.match(algoPal?.statusNote ?? "", /paper trading only/);
   });
 
   it("formats dates and periods", () => {

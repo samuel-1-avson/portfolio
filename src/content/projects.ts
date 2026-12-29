@@ -1,7 +1,7 @@
 import type { Project, ProjectCategory, ProjectStatus } from "./types.ts";
 
 // Every claim below is backed by the project's repository (README, docs, source
-// tree or commit history) as of 9 November 2026. See
+// tree or commit history) as of 29 December 2026. See
 // docs/portfolio-modernization/GITHUB_PROJECT_INVENTORY.md for the evidence.
 // Private repositories are described at product level only: never add cloud
 // project IDs, hostnames of internal environments, IPs or runbook details here.
@@ -38,25 +38,33 @@ export const projects: Project[] = [
     name: "BitMomo",
     tagline: "Crypto payment acceptance for Ghanaian merchants, from QR invoice to verified settlement.",
     summary:
-      "A multi-service payment platform that lets merchants issue invoices, accept stablecoin and crypto payments, and follow funds through an auditable ledger. A payment is only credited after an independent on-chain receipt and finality check. It runs today as a cloud testnet system; real fiat payouts and mainnet custody are deliberately not enabled yet.",
+      "A multi-service payment platform that lets merchants issue invoices, accept stablecoin and crypto payments, and follow funds through an auditable ledger. A payment is only credited after an independent on-chain receipt and finality check. It runs today as a cloud testnet system using test money only; real fiat payouts, hardware-backed custody and mainnet signing are deliberately not enabled yet.",
     categories: ["fintech", "blockchain", "backend"],
     tier: "featured",
     status: "testnet",
-    statusNote: "Cloud testnet system · marketing site live",
+    statusNote: "Testnet only · marketing site, developer docs and blog live",
     role: "Lead engineer — architecture, Rust services, web portals and cloud infrastructure",
-    contribution: "Primary author (385 of 407 commits)",
+    contribution: "Primary author (1,363 of about 1,670 commits)",
     started: "2026-02",
-    lastActivity: "2026-11-09",
-    stack: ["Rust", "Axum", "PostgreSQL", "Next.js", "Redis", "Expo", "Google Cloud", "Terraform", "Tron", "Solana", "EVM"],
+    lastActivity: "2026-12-29",
+    stack: ["Rust", "Axum", "PostgreSQL", "Next.js", "Redis", "Expo", "Google Cloud", "Cloudflare Workers", "Terraform", "Tron", "Solana", "EVM"],
     highlights: [
       "One-time deposit address per invoice (SLIP-10 / BIP-44) and QR checkout",
       "Independent receipt verification — exact asset, exact amount, finality — before any merchant credit",
       "Merchant ledger with reservations, idempotent allocation and a transactional outbox",
+      "BitMomo Wallet: customers pay an invoice in one step and confirm withdrawals with an emailed code",
+      "Merchant API with signed webhooks and published SDKs for Node.js, Python, Go and Rust",
+      "Signing keys isolated in their own service; the API and worker never hold a seed",
       "Merchant, customer and admin portals plus merchant and customer mobile apps",
-      "Testnet rails: Tron (Nile) USDT, Solana Devnet and Base Sepolia ETH/USDC",
-      "Simulated mobile-money and bank payouts with admin float top-ups for demos",
+      "Tron (Nile) USDT proven with funded testnet payments; mobile-money and bank payouts are simulated",
     ],
-    links: [{ kind: "live", label: "bitmomo.app", href: "https://bitmomo.app" }],
+    links: [
+      { kind: "live", label: "bitmomo.app", href: "https://bitmomo.app" },
+      { kind: "docs", label: "Developer docs", href: "https://docs.bitmomo.app" },
+      { kind: "package", label: "Node.js SDK on npm", href: "https://www.npmjs.com/package/@bitmomo/merchant-sdk" },
+      { kind: "package", label: "Go SDK on GitHub", href: "https://github.com/samuel-1-avson/bitmomo-go" },
+      { kind: "writeup", label: "Blog", href: "https://blog.bitmomo.app" },
+    ],
     repository: { owner: "samuel-1-avson", name: "crypto-payment-system", visibility: "private" },
     caseStudy: {
       problem:
@@ -69,15 +77,15 @@ export const projects: Project[] = [
         summary:
           "Rust services own all money movement; web and mobile apps are thin clients behind same-origin BFF routes. PostgreSQL is the system of record with row-level security, and schema migrations run as a single privileged job so runtime services never hold DDL rights.",
         layers: [
-          { name: "Clients", components: ["Merchant portal", "Customer portal", "Admin console", "Merchant & customer apps (Expo)", "Marketing site"] },
-          { name: "Edge", components: ["HTTPS load balancer", "nginx / Caddy", "BFF routes (HttpOnly cookies, CSRF)"] },
-          { name: "Rust services", components: ["Axum API", "Background worker", "Chain monitor", "Settlement & payouts", "Rates"] },
-          { name: "Networks", components: ["Tron (Nile) USDT", "Solana Devnet", "Base Sepolia ETH/USDC", "Other EVM testnets (source support)"] },
-          { name: "Data & platform", components: ["PostgreSQL 16 (140+ migrations)", "Redis", "Secret Manager", "Terraform on Google Cloud"] },
+          { name: "Clients", components: ["Merchant portal", "Customer portal", "Admin console", "Merchant & customer apps (Expo)", "Merchant SDKs (Node, Python, Go, Rust)"] },
+          { name: "Edge", components: ["Portals on Cloudflare Workers", "nginx / Caddy", "BFF routes (HttpOnly cookies, CSRF)"] },
+          { name: "Rust services", components: ["Axum API", "Background worker", "Chain monitor", "Settlement & payouts", "Isolated signer"] },
+          { name: "Networks", components: ["Tron (Nile) USDT — proven with funded payments", "Solana Devnet", "Base Sepolia ETH/USDC", "Other test networks (configured)"] },
+          { name: "Data & platform", components: ["PostgreSQL 16 (220+ migrations)", "Redis", "Secret Manager", "Terraform on Google Cloud"] },
         ],
         flow: [
           "Merchant creates an invoice and the API derives a one-time deposit address",
-          "Customer scans the QR code and pays from their own wallet",
+          "Customer scans the QR code and pays from their own wallet or their BitMomo Wallet",
           "The chain monitor observes the transfer and records an immutable receipt",
           "Finality and exact-amount checks pass and the finalizer completes the payment",
           "The merchant ledger is credited and an outbox event updates the portals",
@@ -87,22 +95,24 @@ export const projects: Project[] = [
       decisions: [
         { title: "Receipts, not reports", detail: "A transaction hash submitted by a wallet cannot authorize credit. Only independently verified receipts with exact atomic amounts and finality can complete a payment." },
         { title: "Boundaries enforced by the database", detail: "Forced row-level security, separate least-privilege roles for the API/worker and the monitor, and triggers that protect transfer evidence even if grants drift." },
+        { title: "Keys live in one place", detail: "The API and worker hold no seeds. A separate signer process with no network access signs only the kinds of transfer its policy allows." },
         { title: "Journal before broadcast", detail: "Outbound transfers are journaled with their signed bytes before broadcast and reconciled by receipt, so a crash cannot cause a double send." },
         { title: "Scope flags that refuse", detail: "Mainnet signing and real fiat payouts are refused by configuration until custody and funded acceptance are proven." },
       ],
       challenges: [
         { title: "Four meanings of \"wallet\"", detail: "Customer wallets, per-invoice deposit addresses, merchant hot treasuries and external payout accounts have different owners and risks. The domain model keeps them strictly separate." },
         { title: "Ambiguous customer sends", detail: "A wallet attempt can end requested, unknown or broadcast. Attempts are prepared, armed once and recovered by their owner rather than silently retried." },
+        { title: "Refunding the right wallet", detail: "A customer can pay from any wallet they own. The paying address is saved when the payment is confirmed, so an approved refund goes back to where the money came from." },
         { title: "Provable releases", detail: "Each cloud release records source trees, image digests and the migration chain, so the deployed schema can be proven rather than assumed." },
       ],
       progress: [
-        "Authentication release accepted in the shared cloud environment, including admin MFA",
-        "Tron testnet is the canonical rail; Solana Devnet and a Base Sepolia receiver are enabled",
-        "Simulated payout demo with admin float top-ups (November 2026)",
-        "Marketing site and waitlist live at bitmomo.app",
+        "BitMomo Wallet live on testnet, with one-step checkout and code-confirmed withdrawals (December 2026)",
+        "Approved refunds sent and verified on the Tron testnet (December 2026)",
+        "Merchant SDKs published for Node.js, Python, Go and Rust, tested against the running API",
+        "Portals and public sites moved to Cloudflare; admin multi-factor sign-in enabled",
       ],
       next: [
-        "Funded end-to-end and device acceptance on every rail",
+        "Funded end-to-end acceptance on every rail beyond the Tron testnet",
         "Hardware-backed key custody and key rotation",
         "Real MoMo and bank payouts once custody and licensing are in place",
       ],
@@ -113,15 +123,15 @@ export const projects: Project[] = [
     name: "ProxyHubb",
     tagline: "A residential proxy marketplace where every session is escrowed and settled on Solana.",
     summary:
-      "ProxyHubb connects people with spare bandwidth to developers, businesses and AI agents that need regional proxy access. Buyers fund an on-chain escrow, traffic flows through a Rust edge network, and providers are paid for metered usage while the unused remainder returns to the buyer.",
+      "ProxyHubb connects people with spare bandwidth to developers, businesses and AI agents that need regional proxy access. Buyers fund an on-chain escrow, traffic flows through a Rust edge network, and providers are paid for metered usage while the unused remainder returns to the buyer. The first version ran on Solana devnet; it is offline while a second version is built.",
     categories: ["networking", "blockchain", "backend", "ai"],
     tier: "featured",
-    status: "live",
-    statusNote: "Marketplace live · escrow on Solana devnet",
+    status: "in-development",
+    statusNote: "Version 1 ran on Solana devnet · offline during the version 2 rebuild",
     role: "Lead engineer — control plane, edge services, Solana programs and web",
-    contribution: "Primary author (957 commits; one collaborator)",
+    contribution: "Primary author (960 commits on main; one collaborator)",
     started: "2026-01",
-    lastActivity: "2026-11-04",
+    lastActivity: "2026-12-28",
     stack: ["Go", "Rust", "Solana / Anchor", "Next.js", "PostgreSQL", "Redis", "QUIC", "OpenTelemetry"],
     highlights: [
       "Network map for discovering listings by region, protocol, price and live health",
@@ -131,10 +141,9 @@ export const projects: Project[] = [
       "Chrome (MV3) extension that toggles the proxy per browser profile",
       "\"Hubbie\" account assistant with streamed answers, account tools and approval drafts",
     ],
-    links: [
-      { kind: "live", label: "proxyhubb.com", href: "https://proxyhubb.com" },
-      { kind: "docs", label: "Documentation", href: "https://docs.proxyhubb.com" },
-    ],
+    // proxyhubb.com and docs.proxyhubb.com returned HTTP 522 on 29 Dec 2026.
+    // Restore the links (and the status above) once version 2 is deployed.
+    links: [],
     // Made private by the owner on 9 Nov 2026; do not link the source.
     repository: { owner: "samuel-1-avson", name: "ProxySocialHub", visibility: "private" },
     caseStudy: {
@@ -146,7 +155,7 @@ export const projects: Project[] = [
         "A Go control plane runs the marketplace, a Rust edge gateway admits buyers and tunnels traffic to provider daemons, and Anchor programs on Solana hold each purchase in escrow until usage is metered and settled.",
       architecture: {
         summary:
-          "Control and data planes are separate. Go handles accounts, catalog, orders and settlement orchestration; Rust handles every proxied byte; Solana programs hold money; PostgreSQL holds marketplace state.",
+          "This is the version 1 design. Control and data planes are separate. Go handles accounts, catalog, orders and settlement orchestration; Rust handles every proxied byte; Solana programs hold money; PostgreSQL holds marketplace state.",
         layers: [
           { name: "Buyers", components: ["Web marketplace (Next.js)", "Chrome MV3 extension", "Node.js / Python / Go SDKs", "MCP server for AI agents"] },
           { name: "Control plane (Go)", components: ["REST API /v1", "Order state machine", "Catalog & discovery", "Subscriptions & bulk pools"] },
@@ -174,12 +183,11 @@ export const projects: Project[] = [
         { title: "Accurate geography", detail: "Map pins used to guess node cities. Owners now set the real location and the map stops inventing one." },
       ],
       progress: [
-        "Marketplace and documentation live",
-        "Escrow and registry programs running on Solana devnet",
-        "SOL-first checkout with card and mobile-money fallback (November 2026)",
-        "Hubbie assistant with streaming, account tools and a golden-evaluation quality gate",
+        "Version 1 ran publicly with escrow and registry programs on Solana devnet",
+        "SOL-first checkout and the Hubbie assistant shipped (November 2026)",
+        "Sign-in, wallet-link and withdrawal challenges made single-use (December 2026)",
       ],
-      next: ["Mainnet cutover (scope documented)", "Independent, bonded gateway operators", "Broader provider onboarding"],
+      next: ["Finish version 2, with a hardened edge network and simpler on-chain settlement, and bring the service back online", "Mainnet cutover (scope documented)", "Broader provider onboarding"],
     },
   },
   {
@@ -191,18 +199,19 @@ export const projects: Project[] = [
     categories: ["security", "devtools", "backend"],
     tier: "featured",
     status: "released",
-    statusNote: "v1.0.32 released · hosted vault inspector live",
+    statusNote: "v1.0.41 released · hosted vault inspector live",
     role: "Author and maintainer",
     started: "2026-09",
-    lastActivity: "2026-11-09",
-    stack: ["Rust", "XChaCha20-Poly1305", "FastCDC", "Ed25519", "HKDF", "SQLite", "Docker", "Python"],
+    lastActivity: "2026-12-07",
+    stack: ["Rust", "XChaCha20-Poly1305", "FastCDC", "Ed25519", "ML-KEM / ML-DSA", "HKDF", "SQLite", "Docker", "Python"],
     highlights: [
       "Client-side XChaCha20-Poly1305 encryption with HKDF-separated keys per vault and epoch",
       "FastCDC content-defined chunking with keyed identifiers that block candidate-file confirmation",
+      "Hybrid post-quantum suite for new vaults: X25519 with ML-KEM-768, and Ed25519 with ML-DSA-65",
       "Replication across storage operators with signed possession challenges",
       "Offline recovery kits and M-of-N guardian recovery with signed device ancestry",
       "`ciphervault run` injects secrets without writing a plaintext file and scrubs them from output",
-      "Hash-chained audit log for AI-agent access through a Hermes Agent plugin",
+      "Guardrails for AI agents: an MCP server, a Hermes plugin with approval, and a hash-chained audit log",
     ],
     links: [
       { kind: "live", label: "Vault inspector", href: "https://vault.cipherv.online" },
@@ -220,7 +229,7 @@ export const projects: Project[] = [
           "A Rust workspace of focused crates — crypto, snapshot, storage, chain, recovery and redaction — behind a CLI and TUI. Operator, account and maintenance services deploy separately, and every trust boundary is documented together with what it does not protect.",
         layers: [
           { name: "Workstation", components: ["CLI & TUI", "Local encrypted store", "Secret injection (run)", "Output redaction"] },
-          { name: "Core crates", components: ["crypto — AEAD, HKDF, Ed25519", "snapshot — FastCDC chunk protocol v2", "recovery — kits & guardians", "chain — head anchoring"] },
+          { name: "Core crates", components: ["crypto — AEAD, HKDF, hybrid signatures", "snapshot — FastCDC chunk protocol v2", "recovery — kits & guardians", "chain — head anchoring"] },
           { name: "Network", components: ["Storage operators", "Account service", "CipherChain validators"] },
           { name: "Integrations", components: ["Hermes Agent plugin", "MCP service", "Package-manager installers"] },
         ],
@@ -235,6 +244,7 @@ export const projects: Project[] = [
       },
       decisions: [
         { title: "Keyed chunk identifiers", detail: "Protocol v2 derives opaque identifiers with HKDF so an operator cannot test whether a known file is stored in a vault." },
+        { title: "Both signatures must verify", detail: "New vaults sign with a classical and a post-quantum key. A record is valid only if both check out, and a vault never silently drops back to the older suite." },
         { title: "Journaled, verified restore", detail: "Restore decrypts and verifies every file first, stages changes, and rolls back on failure instead of leaving a half-written tree." },
         { title: "Guarantees written down", detail: "A living document states what is and is not protected — for example, the possession challenge is not a proof of storage over time." },
       ],
@@ -243,11 +253,12 @@ export const projects: Project[] = [
         { title: "Letting AI agents use secrets safely", detail: "Agent runs require approval, output is scrubbed against the injected values (raw, URL-encoded and base64), and every access is written to a hash-chained log." },
       ],
       progress: [
-        "v1.0.32 released with test evidence and published checksums (9 November 2026)",
+        "v1.0.41 released with published, signed checksums (December 2026)",
+        "Hybrid post-quantum keys and signatures are the default for new software-key vaults",
         "Chunk protocol v2 is the default writer",
         "Hosted vault inspector and health dashboard live",
       ],
-      next: ["Independent cryptographic review", "Multi-writer account plane", "Proof of storage over time, not only at challenge time"],
+      next: ["Independent cryptographic review, including the post-quantum libraries", "Multi-writer account plane", "Proof of storage over time, not only at challenge time"],
     },
   },
   {
@@ -255,24 +266,26 @@ export const projects: Project[] = [
     name: "CREG — Chain Registry",
     tagline: "A package registry where every publish is a consensus decision, not one maintainer's push.",
     summary:
-      "CREG replaces single-authority package registries with independent validators. Packages are content-addressed on IPFS, scanned by a multi-stage security pipeline and finalized by a PBFT quorum, and the creg CLI installs only what the network has verified. It is a public alpha: signed binaries ship, but there is no live public validator network yet.",
+      "CREG replaces single-authority package registries with independent validators. Packages are content-addressed on IPFS, scanned by a multi-stage security pipeline and finalized by a PBFT quorum, and the creg CLI installs only what the network has verified. It is a public alpha: a public testnet is running, but its five validators are all operated by the maintainer, so it is not yet independently fault-tolerant.",
     categories: ["blockchain", "security", "devtools"],
     tier: "featured",
     status: "alpha",
-    statusNote: "Public alpha · signed v0.4.8-testnet binaries",
+    statusNote: "Public alpha · testnet live with five maintainer-run validators",
     role: "Sole author — protocol, CLI, contracts and web apps",
     started: "2026-03",
-    lastActivity: "2026-10-23",
-    stack: ["Rust", "libp2p", "PBFT", "IPFS", "Solidity", "Sepolia", "Circom", "RocksDB"],
+    lastActivity: "2026-12-27",
+    stack: ["Rust", "libp2p", "PBFT", "Ed25519 / ML-DSA", "IPFS", "Solidity", "Sepolia", "Circom", "RocksDB"],
     highlights: [
       "Three-stage validation pipeline: static analysis, sandbox and deep scan (including YARA rules)",
-      "PBFT finality with Ed25519 signatures and a ⌊2n/3⌋+1 quorum",
+      "PBFT finality with a ⌊2n/3⌋+1 quorum and hybrid Ed25519 + ML-DSA-44 signatures",
+      "Validator-set changes certified by the existing quorum, used to grow the testnet from four to five",
       "Staking, registry and governance contracts on Ethereum Sepolia",
       "creg CLI with npm, pip and cargo shims that fail closed on unverified or revoked packages",
       "SBOM generation (SPDX 2.3 / CycloneDX 1.5) and supply-chain policy checks",
       "Contribution Arena: guided learning, cited feedback and contribution history for the alpha",
     ],
     links: [
+      { kind: "live", label: "Testnet explorer", href: "https://explorer.testnet.cregnet.dev" },
       { kind: "source", label: "Source", href: `${GH}/chain-registry-blockchain-CREG-` },
       { kind: "live", label: "Contribution Arena", href: "https://contribute.cregnet.dev" },
     ],
@@ -288,7 +301,7 @@ export const projects: Project[] = [
           "Protocol first: a Rust validator node (libp2p networking, axum API, RocksDB chain store) performs consensus and analysis; Sepolia contracts hold staking, registry and governance; the CLI is the consumer's trust boundary.",
         layers: [
           { name: "Publishers & consumers", components: ["creg CLI (publish, install, stake, audit)", "npm / pip / cargo shims", "Explorer & hub web apps"] },
-          { name: "Validator node (Rust)", components: ["libp2p networking", "Security pipeline", "PBFT consensus (Ed25519)", "RocksDB chain store", "Transparency log"] },
+          { name: "Validator node (Rust)", components: ["libp2p networking", "Security pipeline", "PBFT consensus (hybrid signatures)", "RocksDB chain store", "Transparency log"] },
           { name: "Storage", components: ["IPFS content addressing"] },
           { name: "Ethereum Sepolia", components: ["Staking", "Registry", "Governance", "Groth16 verifier (checkpoint retired)"] },
         ],
@@ -303,18 +316,19 @@ export const projects: Project[] = [
       decisions: [
         { title: "Fail closed by default", detail: "Shims refuse unverified or revoked packages, and an --unverified flag cannot override a revocation." },
         { title: "Signed transparency heads", detail: "Witnesses accept only signed log heads and persist-and-fail on split views or rollbacks." },
-        { title: "Honest launch language", detail: "The docs state what is not true yet: no live public network, not Byzantine-fault-tolerant in deployment, not mainnet." },
+        { title: "Honest launch language", detail: "The docs state what is not true yet: no independent validators, not Byzantine-fault-tolerant in deployment, not mainnet." },
       ],
       challenges: [
         { title: "Independent operators", detail: "The software lets independent validators join PBFT, but a fault-tolerant network needs real, independent operators — a people problem as much as a code one." },
         { title: "Keeping the trusted surface small", detail: "A Groth16 rollup checkpoint was built and then retired from the public-alpha specification to reduce what has to be trusted." },
       ],
       progress: [
-        "Signed creg and creg-node v0.4.8-testnet binaries for Windows, Linux and macOS",
-        "Governance API, witness, client-freshness and supply-chain hardening merged",
-        "Contribution Arena and waitlist live",
+        "Public testnet restarted on hybrid signatures (21 December 2026), now with five validators",
+        "Four test packages verified, including a pilot from a new publisher identity (22 December 2026)",
+        "Signed creg and creg-node binaries for Windows, Linux and macOS",
+        "Testnet explorer, faucet, Contribution Arena and waitlist live",
       ],
-      next: ["Independent validator operators and public bootnodes", "External security audit", "Witness roster and split-view drills"],
+      next: ["Independent validator operators", "External security audit", "Slashing and validator rewards"],
     },
   },
   {
@@ -380,6 +394,73 @@ export const projects: Project[] = [
         "Rewritten as NeuroBench with a Rust backend and SolidJS interface",
       ],
       next: ["Hardware-in-the-loop validation on real boards", "Signed desktop releases"],
+    },
+  },
+  {
+    slug: "algo-pal",
+    name: "Algo Pal",
+    tagline: "A terminal workbench for quantitative research and paper trading. It never sends a live order.",
+    summary:
+      "Algo Pal is one Rust binary that holds a terminal interface, a local daemon and a CLI for market data, backtesting, risk checks and audit. It is for paper trading only: live trading is a compile-time feature that stays off, and no order reaches an exchange.",
+    categories: ["fintech", "data", "devtools"],
+    tier: "standard",
+    status: "in-development",
+    statusNote: "v0.1.0 released for Windows · paper trading only",
+    role: "Sole author",
+    started: "2026-12",
+    lastActivity: "2026-12-28",
+    stack: ["Rust", "Ratatui", "Tokio", "DuckDB", "Parquet", "SQLite", "MCP"],
+    highlights: [
+      "Backtests on closed bars with next-bar fills, walk-forward runs and purged cross-validation",
+      "Every order passes a deterministic risk gate, with an account-wide kill switch",
+      "Event ledger chained with BLAKE3, so an edited row is detected",
+      "23 indicators and 14 built-in strategies checked against reference fixtures",
+      "MCP server that lets an AI client read data and draft proposals but never approve or execute one",
+      "No telemetry; prices come from public market-data endpoints without API keys",
+    ],
+    links: [{ kind: "source", label: "Source", href: `${GH}/algo-pal-cli` }],
+    repository: { owner: "samuel-1-avson", name: "algo-pal-cli", visibility: "public" },
+    caseStudy: {
+      problem:
+        "Retail trading tools tend to mix research, execution and marketing. Backtests quietly look ahead, money is stored as floating point, and it is hard to show afterwards why a bot did what it did.",
+      motivation:
+        "Give one person a research desk that is honest by construction: exact decimal money, no look-ahead, one process that owns the ledger, and a record that can be checked.",
+      solution:
+        "A daemon owns the paper ledger and is the only process that can change it. The terminal interface, the CLI and AI clients talk to it over local IPC. Each order goes through preview, a risk check and confirmation before the in-process paper venue fills it.",
+      architecture: {
+        summary:
+          "A Cargo workspace of 17 focused crates behind one binary. Market history is stored as Parquet and queried with DuckDB; trading state is an append-only event ledger in SQLite.",
+        layers: [
+          { name: "Interfaces", components: ["Terminal UI (Ratatui)", "CLI with JSON output", "MCP server for AI clients"] },
+          { name: "Daemon", components: ["Local IPC", "Engine & bots", "Paper venue", "Risk gate & kill switch", "Price alerts"] },
+          { name: "Research", components: ["Indicators & strategies", "Backtester", "Walk-forward & cross-validation"] },
+          { name: "Data", components: ["Hyperliquid, Kraken & Coinbase public feeds", "Parquet history & DuckDB", "SQLite event ledger (BLAKE3 chain)"] },
+        ],
+        flow: [
+          "Backfill closed price bars into local Parquet history",
+          "Backtest a strategy with next-bar fills and exact decimal money",
+          "Validate it with walk-forward and purged cross-validation",
+          "Start a paper bot, or preview an order by hand",
+          "The risk gate checks the order again on confirmation",
+          "The paper venue fills it and the event joins the hash chain",
+        ],
+      },
+      decisions: [
+        { title: "Paper only, at compile time", detail: "Live trading is a build feature that released binaries never enable, and no exchange order adapter exists." },
+        { title: "One writer", detail: "The daemon that owns a ledger is the only process that can change trading state. Direct writes are refused while it runs." },
+        { title: "AI proposes, a person decides", detail: "AI clients can read data and record draft proposals through MCP. No tool lets them approve one, place an order or change a limit." },
+      ],
+      challenges: [
+        { title: "Avoiding look-ahead", detail: "Strategies only see closed bars and fills happen at the next bar's open, so a backtest cannot use a price it would not have had." },
+        { title: "Proving it can run unattended", detail: "The last two long paper runs ended early, on 15 December 2026. Until a seven-day run completes, the project does not claim the daemon runs for days without help." },
+      ],
+      progress: [
+        "Market data, research engine and terminal interface phases complete",
+        "Local daemon with paper orders, bots, risk limits, alerts and a review queue for AI proposals",
+        "v0.1.0 released for Windows with a checksum-verifying installer (11 December 2026)",
+        "MCP server with read, research and draft-proposal tools",
+      ],
+      next: ["Finish hardening the daemon and complete a seven-day paper run", "Plugin tools, now in progress", "macOS and Linux releases"],
     },
   },
   {
@@ -486,7 +567,7 @@ export const projects: Project[] = [
     statusNote: "Deployed for the business · private",
     role: "Full-stack developer",
     started: "2026-05",
-    lastActivity: "2026-05-31",
+    lastActivity: "2026-11-27",
     stack: ["TypeScript", "React", "tRPC", "Drizzle ORM", "PostgreSQL", "Vercel"],
     highlights: [
       "Batch-based inventory with cost of goods carried into each sale",
@@ -704,7 +785,7 @@ export const projects: Project[] = [
     lastActivity: "2025-11-10",
     stack: ["Go", "TypeScript", "PostgreSQL"],
     highlights: ["Go services with a TypeScript dashboard"],
-    links: [{ kind: "source", label: "Source", href: `${GH}/smart-proxy-system` }],
-    repository: { owner: "samuel-1-avson", name: "smart-proxy-system", visibility: "public" },
+    // The repository was public in November 2026 and has since been removed from GitHub.
+    links: [],
   },
 ];

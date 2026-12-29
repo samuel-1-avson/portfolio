@@ -2,6 +2,55 @@
 
 Date: 9 November 2026 · Branch: `feat/portfolio-modernization` (from `main` at `f04566c`) · Commit `ff55b60` (DCO signed off) · Merged to `main` via [PR #1](https://github.com/samuel-1-avson/portfolio/pull/1) as `cd76da3` at 21:32 UTC · **Deployed to production** at <https://samuel-seven-gamma.vercel.app> — see [Production deployment](#production-deployment).
 
+## December 2026 update
+
+Date: 29 December 2026 · Branch: `feat/3d-field-simulations` · **Not merged or deployed at the time of writing.** Everything below this section is the November record.
+
+### What changed
+
+- **Facts re-checked against the repositories.** BitMomo, ProxyHubb, CipherVault, CREG and the cold-store system were updated, Algo Pal was added with a case study (22 projects, 6 case studies), and the dead source link for Smart Proxy System was removed. Details: [GITHUB_PROJECT_INVENTORY.md](GITHUB_PROJECT_INVENTORY.md#december-2026-update).
+- **ProxyHubb is described as offline.** Its site and docs returned HTTP 522 on 29 December, so the live links are gone from the site, résumé and assistant.
+- **3D field studies, project models and simulations** were reviewed and kept. One shader warning was fixed.
+- **Faster first screen.** The three hero stills were re-encoded at 45–58% of their previous size with no visible difference, the first one loads at high priority, and the monospace font is no longer preloaded.
+- **Assistant.** Trading and backtesting questions lead with Algo Pal; project names are no longer repeated in answers.
+- **Résumé.** HTML and PDF regenerated (2 A4 pages, real text).
+- **Dependencies.** Lockfile-only patch updates to `ws`, `protobufjs`, `cross-spawn` and `semver` for new advisories.
+
+### Test evidence (29 December 2026, Windows, run locally)
+
+| Check | Result |
+| --- | --- |
+| Lint, typecheck, build | Pass — 54 static pages |
+| Unit tests | **43/43 pass** |
+| `npm audit --omit=dev` | **0 vulnerabilities** |
+| `npm audit` (incl. dev) | 7 moderate, lint toolchain only |
+| Routes | 200 for the 17 pages and files checked; 404 for an unknown path |
+| External links | All project and profile links return 200, except npm (403) and LinkedIn (999), which refuse automated requests |
+| Browser | Desktop, dark theme and 375px without horizontal scroll; 3D starts on interaction; reduced motion and the pause button keep the stills |
+| Assistant | Local only, without a model key. The new wording has not been tested with the live Gemini model |
+
+Lighthouse on the local production build. Mobile is the median of three runs, desktop a single run. Accessibility, best practices and SEO are **100 on every page** in both.
+
+| Page | Mobile performance | LCP | CLS | TBT | Desktop performance |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| `/` | 89 | 3.4 s | 0.003 | 129 ms | 100 |
+| `/work` | **85** | 3.3 s | 0.015 | 283 ms | 100 |
+| `/work/bitmomo` | 88 | 3.1 s | 0.046 | 234 ms | 100 |
+| `/work/algo-pal` | 89 | 3.1 s | 0.000 | 221 ms | 100 |
+| `/about` | 90 | 3.0 s | 0.009 | 198 ms | 100 |
+| `/resume` | 90 | 3.0 s | 0.041 | 216 ms | 100 |
+
+**Four of the six pages miss the 90+ mobile target**, by one to five points. The machine was also running other work, and repeat runs moved by up to three points. Production was not measured.
+
+Next.js builds on Windows do not emit font preload tags, but Vercel builds do. Adding the tags through a local proxy, the home page scored 87 and 86 with both fonts preloaded and 90 and 90 with Geist Sans only, so only Geist Sans is preloaded now.
+
+### Open issues
+
+1. **The live code is not on `main`.** Production has served a Vercel CLI deployment of the 3D version since 28 November 2026. Its commit is on neither `main` nor any remote branch, so the next deployment from `main` would remove the 3D work. Merging this branch fixes that.
+2. **The live site is out of date until this work is deployed.** For example, its assistant still says the ProxyHubb marketplace is live.
+3. **GitHub Actions still cannot start** because of the account billing lock, so CI and the weekly metadata sync do not run.
+4. The remaining seven development advisories need a larger lint-toolchain update.
+
 ## Outcome in one paragraph
 
 The portfolio was rebuilt in place on its existing Next.js stack as a multi-page, black-and-white site whose every project claim traces to a GitHub repository. The four priority projects — BitMomo, ProxyHubb, CipherVault and CREG — were investigated in their repositories and now lead the site as case studies alongside NeuroBench, with honest status wording (testnet, public alpha, released). Gamification, terminal effects, the canvas background and ~50 dead or obsolete files were removed. The AI assistant was rebuilt with real token streaming, a knowledge base generated from the same content as the pages, project recommendations, deterministic contact/greeting answers, a full fallback when the model is unavailable, and fixes to its input-size and logging gaps. A new HTML résumé and a two-page PDF are generated from the same data. Lint, typecheck, 34 unit tests and the production build pass; Lighthouse accessibility, best-practices and SEO are 100 on every measured page. The work was merged through PR #1 and is live in production, where the assistant answers through Gemini.

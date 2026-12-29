@@ -33,7 +33,9 @@ function projectLine(project: Project) {
 
 function describeProject(project: Project, question: string) {
   const q = question.toLowerCase();
-  const parts = [`${project.name}: ${project.summary}`];
+  // Most summaries already open with the project's name.
+  const shortName = project.name.split(/ [—(]/)[0];
+  const parts = [project.summary.startsWith(shortName) ? project.summary : `${project.name}: ${project.summary}`];
   if (/\b(tech|technolog|stack|built with|language|framework|use)\w*/.test(q)) {
     parts.push(`It is built with ${project.stack.join(", ")}.`);
   }

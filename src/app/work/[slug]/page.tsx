@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import AskButton from "@/components/assistant/AskButton";
+import Simulation from "@/components/simulations/LazySimulation";
 import { ArrowRight, Container, ExternalLink, StatusLabel, TagList, buttonClasses } from "@/components/ui/primitives";
 import { ArchitectureDiagram, FlowSteps } from "@/components/work/ArchitectureDiagram";
 import {
@@ -17,6 +18,7 @@ import {
   SITE_URL,
   statusLabels,
 } from "@/content";
+import { getSimulation } from "@/content/simulations";
 
 type Params = { slug: string };
 
@@ -65,6 +67,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
   const position = caseStudyProjects.findIndex((item) => item.slug === project.slug);
   const next = position >= 0 ? caseStudyProjects[(position + 1) % caseStudyProjects.length] : caseStudyProjects[0];
   const source = project.links.find((link) => link.kind === "source");
+  const simulation = getSimulation(project.slug);
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -79,7 +82,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
   };
 
   return (
-    <article>
+    <article className="case-enter">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <Container className="pt-10 pb-24 sm:pt-14 sm:pb-32">
         <nav aria-label="Breadcrumb" className="no-print">
@@ -147,6 +150,29 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             </dd>
           </div>
         </dl>
+
+        {study && (
+          <nav aria-label="In this case study" className="no-print mt-7 flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-line pb-2 text-sm">
+            {simulation && <a className="inline-flex min-h-11 items-center hover:underline" href="#simulation">Simulation</a>}
+            <a className="inline-flex min-h-11 items-center hover:underline" href="#architecture">Architecture</a>
+            <a className="inline-flex min-h-11 items-center hover:underline" href="#decisions">Decisions</a>
+            <a className="inline-flex min-h-11 items-center hover:underline" href="#status">Project status</a>
+          </nav>
+        )}
+        {simulation && (
+          <section id="simulation" aria-labelledby="simulation-title" className="no-print mt-12">
+            <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="label">See it work</p>
+                <h2 id="simulation-title" className="mt-2 text-2xl font-semibold tracking-tight">
+                  {simulation.title}
+                </h2>
+              </div>
+              <p className="max-w-sm text-sm text-muted">Plays as you scroll past. Pause it, or step through at your own pace.</p>
+            </div>
+            <Simulation slug={project.slug} name={project.name} spec={simulation} />
+          </section>
+        )}
 
         <div className="mt-20 space-y-20">
           {study ? (

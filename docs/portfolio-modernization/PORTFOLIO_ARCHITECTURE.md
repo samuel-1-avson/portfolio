@@ -2,14 +2,14 @@
 
 ## Decision: keep the stack
 
-The existing stack — Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, deployed on Vercel — was retained. Nothing in the audit required a framework migration: the problems were a fully client-rendered single page, duplicated data, dead code and inaccurate content, all of which are fixed inside the current stack. One dependency was added (`geist`, self-hosted fonts); none were added for animation, state management, diagrams or Markdown.
+The existing stack — Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, deployed on Vercel — was retained. Nothing in the audit required a framework migration: the problems were a fully client-rendered single page, duplicated data, dead code and inaccurate content, all of which are fixed inside the current stack. Two dependencies were added: `geist` (self-hosted fonts) and `three` (the 3D artwork, loaded only on demand). None were added for state management, diagrams or Markdown.
 
 ## System overview
 
 ```mermaid
 flowchart TB
   subgraph Content["Content (src/content)"]
-    P[projects.ts<br/>21 projects, 5 case studies]
+    P[projects.ts<br/>22 projects, 6 case studies]
     PR[profile.ts<br/>profile, experience, skills,<br/>education, recognition, timeline]
     R[resume.ts]
     G[generated/github.ts<br/>public repo snapshot]
@@ -49,9 +49,9 @@ flowchart TB
 
 | Route | Rendering | Purpose |
 | --- | --- | --- |
-| `/` | Static | Hero, case-study list, "at a glance" recruiter band, more work, recent milestones |
+| `/` | Static | Hero and five-model gallery, "at a glance" recruiter band, more work, recent milestones |
 | `/work` | Static + client filter island | Case studies plus a filterable, searchable index of all projects (`?category=` is shareable) |
-| `/work/[slug]` | SSG for all 21 projects (`dynamicParams = false`) | Case study (problem, approach, architecture diagram, request flow, features, decisions, challenges, status) or a short project page |
+| `/work/[slug]` | SSG for all 22 projects (`dynamicParams = false`) | Case study (problem, approach, architecture diagram, request flow, features, decisions, challenges, status) or a short project page |
 | `/work/[slug]/opengraph-image` | SSG | Per-project black-and-white social card |
 | `/about` | Static | Story, experience, skills, education, recognition, timeline |
 | `/resume` | Static | ATS-friendly HTML résumé; printable; source of `public/resume.pdf` |
@@ -71,12 +71,17 @@ src/
     ui/primitives.tsx       buttons, tags, headings, status, icons
     work/                   project rows, explorer, architecture diagram
     assistant/              provider (lazy), panel, protocol, ask button
+    field/                  hero field studies and footer still
+    three/                  gallery, shared lazy canvas lifecycle and system scenes
+    simulations/            lazy wrapper, player, and one SVG stage per project
+    motion/                 site-wide motion preference and scroll progress
     resume/                 print button
     og/                     social card layout
   content/                  typed content model — the single source of truth
     types.ts  projects.ts  profile.ts  resume.ts  index.ts  validate.ts
     generated/github.ts     machine-written snapshot (do not edit)
   lib/assistant/            framework-free assistant logic (unit-tested with node:test)
+public/art/                 transparent fallback stills rendered from the 3D scenes
 scripts/                    github sync, résumé PDF, vector search sync/verify
 docs/portfolio-modernization/
 ```
@@ -86,6 +91,14 @@ Boundaries:
 - **Content** has no React or Next imports, so the same files feed pages, the résumé, tests and the assistant.
 - **`lib/assistant`** has no Next imports (except via `route.ts`), so retrieval, answers, prompts and orchestration run in plain Node tests.
 - **Client components** are small islands: header (active route, mobile menu), theme toggle, project explorer, ask buttons, and the assistant provider. The assistant panel itself is loaded with `next/dynamic` only when first opened.
+
+## 3D artwork and simulations
+
+- **Three.js** is imported only in `field/field-scene.ts` and `three/system-scenes.ts`. `useVisualScene` gates both scene imports on proximity to the viewport, visitor interaction and motion preference. Posters from `public/art` remain available to assistive technology, when motion is off, or without a graphics context.
+- **Gallery metadata** is in `src/content/spatial.ts`; the layout gets project titles, taglines, URLs and status from the main project catalogue. One canvas displays all five models.
+- **Simulation text** lives in `src/content/simulations.ts` (validated by tests). `LazySimulation` loads the React SVG player near the viewport while maintaining a placeholder; a text-only list is available without JavaScript.
+- **Motion preference** combines OS reduced motion and the site's pause switch. WebGL loops and simulation timers stop off screen and in hidden tabs.
+- **Development CSP:** `next.config.ts` now adds `'unsafe-eval'` to `script-src` in development only, because `next dev` needs it for hot reloading (it previously blocked client scripts in dev). Production is unchanged.
 
 ## Content model
 
@@ -124,7 +137,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and the product
 
 | Suite | File | Covers |
 | --- | --- | --- |
-| Content | `src/content/content.test.ts` | Validation, featured set, private-link rule, unverified recognition, résumé references, formatting helpers |
+| Content | `src/content/content.test.ts` | Validation, featured set, private-link rule, no live links for in-development projects, required status caveats (CREG, Algo Pal), simulations, unverified recognition, résumé references, formatting helpers |
 | Assistant | `src/lib/assistant/assistant.test.ts` | Input validation and body limit, knowledge-base privacy, retrieval and recommendations, intent detection, deterministic answers, prompt-injection delimiters, streaming orchestration (no model, model, failure, partial failure, budget), rate limiter |
 
-34 tests, run with Node's built-in runner and `--experimental-strip-types` (no test framework dependency).
+43 tests, run with Node's built-in runner and `--experimental-strip-types` (no test framework dependency).

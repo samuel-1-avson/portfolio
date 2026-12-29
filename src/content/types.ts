@@ -29,7 +29,7 @@ export type ProjectTier = "featured" | "standard" | "archive";
  */
 export type ProjectStatus = "live" | "released" | "testnet" | "alpha" | "in-development" | "mvp" | "prototype" | "archived";
 
-export type ProjectLinkKind = "live" | "source" | "docs" | "demo" | "writeup";
+export type ProjectLinkKind = "live" | "source" | "docs" | "demo" | "writeup" | "package";
 
 export interface ProjectLink {
   kind: ProjectLinkKind;

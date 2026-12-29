@@ -1,6 +1,6 @@
 # CV update report
 
-Revised: November 2026. Source CV: `Samuel Maxwell Obeng Avornyoh CV (3).pdf` (repository root; byte-identical to the previous `public/resume.pdf`). The original file is kept unchanged for reference.
+Revised: December 2026 (first version November 2026). Source CV: `Samuel Maxwell Obeng Avornyoh CV (3).pdf` (repository root; byte-identical to the previous `public/resume.pdf`). The original file is kept unchanged for reference.
 
 ## How the new CV is produced
 
@@ -15,6 +15,18 @@ npm run build
 npm run start
 npm run resume:pdf -- http://localhost:3000
 ```
+
+## December 2026 revision
+
+| Section | Change | Evidence |
+| --- | --- | --- |
+| Summary | CipherVault v1.0.41; ProxyHubb described as "version 2 in development" instead of "live" | CipherVault releases; proxyhubb.com returned HTTP 522 on 29 December |
+| Independent projects | CREG five-validator public testnet, BitMomo SDKs in four languages, Algo Pal v0.1.0 added | Repositories, npm, PyPI and the CREG explorer |
+| Selected projects | Algo Pal added; CipherVault, CREG, BitMomo and ProxyHubb bullets updated | Same |
+| Skills | Added DuckDB/Parquet, post-quantum hybrids (ML-KEM / ML-DSA), MCP servers and Ratatui | Algo Pal and CipherVault source trees |
+| Revision date | "Revised Dec 2026" | — |
+
+The table below records the November rewrite.
 
 ## What changed, and the evidence
 
@@ -45,12 +57,12 @@ npm run resume:pdf -- http://localhost:3000
 
 ## Fields requiring owner confirmation
 
-1. **Cold-store role:** the CV says "TonyCold Store Management System, May 2026 – Present", but the repository is named `TonyCon-Coldstore-Management-System` and has no commits after 31 May 2026. Confirm the business name spelling and whether the role is ongoing.
+1. **Cold-store role:** the CV says "TonyCold Store Management System, May 2026 – Present", but the repository is named `TonyCon-Coldstore-Management-System`. Its latest commits are from 27 November 2026, which fits an ongoing role. Confirm the business name spelling.
 2. **Independent projects title:** "Blockchain / Gaming / AI Project Developer" was kept verbatim. A clearer option would be "Independent Software Engineer" — only change it if you are comfortable with that title.
 3. **National service dates:** Really Great Tech (Dec 2025 – Mar 2026) then Sefwiman Community Bank (Mar 2026 – Sep 2026). Confirm these are both part of the same service year and that "Sep 2026" is the end month.
 4. **Phone number:** kept on the PDF/HTML résumé because it is on your published CV. It is not shown elsewhere on the site and is excluded from the AI assistant. Remove it from `profile.phone` if you prefer email-only.
 5. **PosAI:** described as a team project in the `syndicatetech1` organisation with you as lead backend contributor (73 of 110 commits). Confirm you are happy for it to be named publicly and whether a role title applies.
-6. **ProxyHubb visibility:** the repository was made private on 9 Nov 2026; the CV links only `proxyhubb.com`. Confirm that is intended.
+6. **ProxyHubb visibility:** the repository was made private on 9 Nov 2026 and the site was offline on 29 Dec 2026, so the CV and website no longer link to it. Confirm you are happy with the public wording "version 2 in development".
 7. **Mining technology / fleet management:** requested in the brief but no evidence was found on GitHub. If this work exists, provide details or a repository and it can be added.
 
 ## ATS notes

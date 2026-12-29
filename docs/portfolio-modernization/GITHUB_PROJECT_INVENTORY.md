@@ -1,5 +1,7 @@
 # GitHub project inventory
 
+> **Updated 29 December 2026.** The [December update](#december-2026-update) directly below replaces the November status of every project it names. The rest of this document is the November record and was not re-audited line by line.
+
 Collected 9 November 2026 with the authenticated GitHub CLI (`gh` as `samuel-1-avson`) plus local clones in `C:\Users\samue\OneDrive\Desktop\projects`. For each repository the audit read metadata, languages, the README, the file tree, up to 100 recent commits and the contributor list; for the four priority projects it also read architecture, status and security documents.
 
 **Rules applied**
@@ -8,6 +10,22 @@ Collected 9 November 2026 with the authenticated GitHub CLI (`gh` as `samuel-1-a
 - Recent commits are not treated as production readiness. Most of these systems explicitly describe themselves as testnet, alpha or local-only, and the portfolio keeps that wording.
 - Private repositories are described at product level only. Cloud project IDs, IPs, VM names, image digests, internal hostnames and runbooks are **not** copied into the site, the assistant knowledge base, or this document.
 - "Last activity" is the repository `pushed_at` date.
+
+## December 2026 update
+
+Re-checked on 29 December 2026 against the repositories, package registries and live URLs. The primary account now holds 94 repositories; the site shows 22 projects.
+
+| Project | What changed since November | Wording on the site |
+| --- | --- | --- |
+| **BitMomo** | Merchant SDKs published (npm `@bitmomo/merchant-sdk` 3.1.0, PyPI, Rust and a Go module); developer docs and blog live; one-step wallet checkout, code-confirmed withdrawals and verified refunds added. Eleven chains are configured, but only USDT on Tron Nile has been proven with a funded payment. | Testnet only; test money |
+| **ProxyHubb** | `proxyhubb.com` and its docs returned HTTP 522 on 29 December. Version 1 settled on Solana devnet; version 2 is in development. | In development, offline; no live links |
+| **CipherVault** | v1.0.41 (6 December): hybrid post-quantum keys and signatures (ML-KEM-768, ML-DSA-65), more guardrails for AI agents. | Released |
+| **CREG** | Public testnet live since 21 December with five validators, all run by the maintainer, plus an explorer. | Public alpha; "not yet independently fault-tolerant" |
+| **Algo Pal** (`algo-pal-cli`, public) — *new* | Rust terminal workbench for quantitative research and paper trading. First commit 4 December, v0.1.0 for Windows on 11 December. Every proposed action needs human approval; there is no live-money execution. | In development; paper trading only; has a case study |
+| **TonyCon Cold Store** | Commits up to 27 November 2026. | Live, private |
+| **Smart Proxy System** | The GitHub repository now returns 404. | Kept in the archive without a source link |
+
+Also reviewed and **not** listed: a private business system whose publication needs the owner's decision, and further forks of other people's projects. There is still no evidence of mining-technology or fleet-management work.
 
 ## Accounts scanned
 
@@ -137,7 +155,7 @@ Repositories: `chain-registry-blockchain-CREG-` (public, canonical), `chain-regi
 ## Portfolio inclusion summary
 
 - **Featured with case studies (5):** BitMomo, ProxyHubb, CipherVault, CREG, NeuroBench.
-- **Standard (10):** PosAI, SMS AI, Agentic QA Platform, Generator Sound Health Monitor, TonyCon, MarketWise, AI Merchant Assistant, RGT program, Healthcare No-Show, Music Companion.
+- **Standard (11):** Algo Pal (with a case study, added December 2026), PosAI, SMS AI, Agentic QA Platform, Generator Sound Health Monitor, TonyCon, MarketWise, AI Merchant Assistant, RGT program, Healthcare No-Show, Music Companion.
 - **Archive (6 shown):** Sports odds arbitrage, Arcade, FSM Designer, Sign Language Detection, VF-Digital, Smart Proxy System.
 
-The source of truth for what the site shows is `src/content/projects.ts`; public-repo metadata is refreshed into `src/content/generated/github.json` by `npm run github:sync` (see [PORTFOLIO_ARCHITECTURE.md](PORTFOLIO_ARCHITECTURE.md)).
+The source of truth for what the site shows is `src/content/projects.ts`; public-repo metadata is refreshed into `src/content/generated/github.ts` by `npm run github:sync` (see [PORTFOLIO_ARCHITECTURE.md](PORTFOLIO_ARCHITECTURE.md)).

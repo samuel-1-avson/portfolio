@@ -1,8 +1,16 @@
 import Link from "next/link";
 import AskButton from "@/components/assistant/AskButton";
+import FieldBackdrop from "@/components/field/FieldBackdrop";
+import SpatialShowcase from "@/components/three/SpatialShowcase";
 import { ArrowRight, ButtonLink, Container, DownloadIcon, SectionHeading, buttonClasses } from "@/components/ui/primitives";
-import { FeaturedProjectRow, ProjectRow } from "@/components/work/ProjectList";
-import { education, featuredProjects, formatDate, milestones, profile, projectsByRecency, recognition } from "@/content";
+import { ProjectRow } from "@/components/work/ProjectList";
+import { education, featuredProjects, formatDate, milestones, profile, projectsByRecency, recognition, statusLabels } from "@/content";
+import { getSpatialModel } from "@/content/spatial";
+
+const showcase = featuredProjects.flatMap((project) => {
+  const model = getSpatialModel(project.slug);
+  return model ? [{ ...model, name: project.name, tagline: project.tagline, statusLabel: statusLabels[project.status] }] : [];
+});
 
 export default function HomePage() {
   const moreWork = projectsByRecency.filter((project) => project.tier === "standard").slice(0, 5);
@@ -12,61 +20,46 @@ export default function HomePage() {
 
   return (
     <>
-      {/* Hero */}
-      <section aria-labelledby="hero-title" className="border-b border-line">
-        <Container className="pt-16 pb-20 sm:pt-24 sm:pb-28">
-          <p className="label">
-            {profile.name} <span aria-hidden="true">—</span> {profile.role}, {profile.location}
-          </p>
-          <h1 id="hero-title" className="mt-8 max-w-5xl text-display font-semibold">
-            {profile.headline}
-          </h1>
-          <p className="mt-8 max-w-2xl text-lede text-muted">{profile.intro}</p>
-
-          <div className="mt-10 flex flex-wrap items-center gap-3">
-            <ButtonLink href="/work">
-              Selected work <ArrowRight />
-            </ButtonLink>
-            <ButtonLink href="/resume.pdf" variant="secondary" download>
-              <DownloadIcon /> Download CV
-            </ButtonLink>
-            <AskButton className={buttonClasses("ghost")} prompt={undefined}>
-              Ask the AI assistant
-            </AskButton>
+      <section aria-labelledby="hero-title">
+        <Container className="grid items-center gap-9 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:grid-cols-[1.06fr_1fr] lg:gap-14 lg:py-24">
+          <div className="min-w-0">
+            <p className="label">{profile.role} <span aria-hidden="true">/</span> {profile.location}</p>
+            <h1 id="hero-title" className="hero-title mt-5 font-semibold sm:mt-7">
+              <span className="hero-line"><span>I build systems</span></span>{" "}
+              <span className="hero-line"><span>you can trust.</span></span>
+            </h1>
+            <p className="mt-6 max-w-[38ch] text-lede text-muted">
+              I&apos;m {profile.shortName}. I build payment infrastructure, tools that protect developer secrets, and AI assistants that show their sources.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <ButtonLink href="#selected-work">
+                Selected work <ArrowRight className="rotate-90" />
+              </ButtonLink>
+              <ButtonLink href="/resume.pdf" variant="ghost" className="!px-1" download>
+                <DownloadIcon /> Download CV
+              </ButtonLink>
+            </div>
           </div>
-
-          <ul className="mt-20 grid gap-px border-t border-line-strong sm:grid-cols-2 lg:grid-cols-4" aria-label="Specializations">
-            {profile.specializations.map((item, index) => (
-              <li key={item.title} className="pt-5 pr-6 pb-2">
-                <p className="font-mono text-xs text-subtle">{String(index + 1).padStart(2, "0")}</p>
-                <h2 className="mt-3 font-semibold">{item.title}</h2>
-                <p className="mt-2 text-[0.95rem] text-muted">{item.description}</p>
-              </li>
-            ))}
-          </ul>
+          <FieldBackdrop variant="hero" className="no-print min-w-0" />
         </Container>
       </section>
 
       {/* Selected work */}
-      <section aria-labelledby="work-title" className="py-20 sm:py-28">
+      <section id="selected-work" aria-labelledby="work-title" className="pb-20 sm:pb-28">
         <Container>
           <SectionHeading
             id="work-title"
             index="01"
-            eyebrow="Selected work"
-            title="Systems I've designed and built end to end."
-            description="Each project links to a case study with the problem, architecture, engineering decisions and an honest status."
+            eyebrow="Project index"
+            title="Selected work"
+            description="Five systems, shown as interactive models. Open a case study to see the architecture and how the system works."
             action={
               <Link href="/work" className="group inline-flex min-h-11 items-center gap-2 font-medium">
                 <span className="link">All projects</span> <ArrowRight />
               </Link>
             }
           />
-          <ol className="mt-6">
-            {featuredProjects.map((project, index) => (
-              <FeaturedProjectRow key={project.slug} project={project} index={index} />
-            ))}
-          </ol>
+          <SpatialShowcase items={showcase} />
         </Container>
       </section>
 
